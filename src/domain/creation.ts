@@ -186,6 +186,14 @@ export function createCharacterFromBase(
   })
 }
 
+/**
+ * Replaces the base rolls (e.g. after the player revisits the Stats/Saves steps)
+ * and recomputes final values, keeping the selected class and its choices.
+ */
+export function setBaseAttributes(character: Character, baseStats: Stats, baseSaves: Saves): Character {
+  return recomputeAttributes({ ...character, baseStats, baseSaves })
+}
+
 function ownsSkill(skills: readonly OwnedSkill[], skillId: SkillId): boolean {
   return skills.some((s) => s.skillId === skillId && s.customLabel === undefined)
 }

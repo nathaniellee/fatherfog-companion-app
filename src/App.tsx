@@ -6,6 +6,9 @@ import Stepper from '@mui/material/Stepper'
 import Typography from '@mui/material/Typography'
 import { AttributeRollStep } from './components/AttributeRollStep'
 import { AttributeSummary } from './components/AttributeSummary'
+import { ClassSelectStep } from './components/ClassSelectStep'
+import { ClassTraitsStep } from './components/ClassTraitsStep'
+import { VitalsStep } from './components/VitalsStep'
 import { SAVE_LABELS, STAT_LABELS } from './components/labels'
 import {
   type AttributeDraft,
@@ -15,15 +18,20 @@ import {
   SAVE_KEYS,
   STAT_DICE,
   STAT_KEYS,
+  applyClass,
   completeDraft,
   createCharacterFromBase,
   rollBaseSaves,
   rollBaseStats,
+  setBaseAttributes,
 } from './domain/creation'
-import type { Character, SaveKey, StatKey } from './domain/types'
+import { getClass } from './domain/data/classes'
+import type { Character, ClassId, SaveKey, StatKey } from './domain/types'
 import { APP_MAX_WIDTH_PX } from './theme'
 
-const STEPS = ['Stats', 'Saves'] as const
+const STEPS = ['Stats', 'Saves', 'Class', 'Traits', 'Health & Hope'] as const
+const [STATS_STEP, SAVES_STEP, CLASS_STEP, TRAITS_STEP, VITALS_STEP] = [0, 1, 2, 3, 4]
+const DONE = STEPS.length
 
 export default function App() {
   const [activeStep, setActiveStep] = useState(0)
@@ -35,8 +43,18 @@ export default function App() {
     const baseStats = completeDraft(stats, STAT_KEYS)
     const baseSaves = completeDraft(saves, SAVE_KEYS)
     if (!baseStats || !baseSaves) return
-    setCharacter(createCharacterFromBase({ id: crypto.randomUUID() }, baseStats, baseSaves))
-    setActiveStep(STEPS.length)
+    // Revisiting earlier steps keeps the chosen class; only base rolls change.
+    setCharacter((prev) =>
+      prev
+        ? setBaseAttributes(prev, baseStats, baseSaves)
+        : createCharacterFromBase({ id: crypto.randomUUID() }, baseStats, baseSaves),
+    )
+    setActiveStep(CLASS_STEP)
+  }
+
+  const confirmClass = (classId: ClassId) => {
+    setCharacter((prev) => (prev ? applyClass(prev, classId) : prev))
+    setActiveStep(TRAITS_STEP)
   }
 
   return (
@@ -48,7 +66,7 @@ export default function App() {
         Fatherfog 0e
       </Typography>
 
-      <Stepper activeStep={activeStep} sx={{ mb: 3 }}>
+      <Stepper activeStep={activeStep} alternativeLabel sx={{ mb: 3 }}>
         {STEPS.map((label) => (
           <Step key={label}>
             <StepLabel>{label}</StepLabel>
@@ -56,7 +74,7 @@ export default function App() {
         ))}
       </Stepper>
 
-      {activeStep === 0 && (
+      {activeStep === STATS_STEP && (
         <AttributeRollStep
           key="stats"
           title="Roll 6d10 for each Stat"
@@ -66,11 +84,11 @@ export default function App() {
           values={stats}
           onChange={setStats}
           onRoll={() => setStats(rollBaseStats())}
-          onConfirm={() => setActiveStep(1)}
+          onConfirm={() => setActiveStep(SAVES_STEP)}
         />
       )}
 
-      {activeStep === 1 && (
+      {activeStep === SAVES_STEP && (
         <AttributeRollStep
           key="saves"
           title="Roll 5d10 for each Save"
@@ -81,12 +99,37 @@ export default function App() {
           onChange={setSaves}
           onRoll={() => setSaves(rollBaseSaves())}
           onConfirm={confirmSaves}
-          onBack={() => setActiveStep(0)}
+          onBack={() => setActiveStep(STATS_STEP)}
         />
       )}
 
-      {activeStep === STEPS.length && character && (
-        <AttributeSummary character={character} onBack={() => setActiveStep(1)} />
+      {activeStep === CLASS_STEP && character && (
+        <ClassSelectStep
+          initialClassId={character.classId}
+          onConfirm={confirmClass}
+          onBack={() => setActiveStep(SAVES_STEP)}
+        />
+      )}
+
+      {activeStep === TRAITS_STEP && character?.classId && (
+        <ClassTraitsStep
+          selectedClass={getClass(character.classId)}
+          onConfirm={() => setActiveStep(VITALS_STEP)}
+          onBack={() => setActiveStep(CLASS_STEP)}
+        />
+      )}
+
+      {activeStep === VITALS_STEP && character && (
+        <VitalsStep
+          health={character.health}
+          hope={character.hope}
+          onConfirm={() => setActiveStep(DONE)}
+          onBack={() => setActiveStep(TRAITS_STEP)}
+        />
+      )}
+
+      {activeStep === DONE && character && (
+        <AttributeSummary character={character} onBack={() => setActiveStep(VITALS_STEP)} />
       )}
     </Box>
   )

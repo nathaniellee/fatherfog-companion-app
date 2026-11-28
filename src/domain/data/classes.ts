@@ -1,4 +1,24 @@
-import type { ClassDefinition, ClassId } from '../types'
+import type { ClassDefinition, ClassId, SaveKey, StatKey } from '../types'
+
+export type ClassModifierEntry =
+  | { kind: 'stat'; key: StatKey; value: number }
+  | { kind: 'save'; key: SaveKey; value: number }
+
+const STAT_ORDER: readonly StatKey[] = ['strength', 'intellect', 'will']
+const SAVE_ORDER: readonly SaveKey[] = ['body', 'mind', 'spirit']
+
+/** Non-zero modifiers in sheet order (stats, then saves) for display. */
+export function classModifierEntries(cls: ClassDefinition): ClassModifierEntry[] {
+  const stats = STAT_ORDER.flatMap((key): ClassModifierEntry[] => {
+    const value = cls.statModifiers[key] ?? 0
+    return value === 0 ? [] : [{ kind: 'stat', key, value }]
+  })
+  const saves = SAVE_ORDER.flatMap((key): ClassModifierEntry[] => {
+    const value = cls.saveModifiers[key] ?? 0
+    return value === 0 ? [] : [{ kind: 'save', key, value }]
+  })
+  return [...stats, ...saves]
+}
 
 /** The four playable classes (docs/SPEC.md §2). */
 export const CLASSES: Readonly<Record<ClassId, ClassDefinition>> = {
@@ -10,8 +30,12 @@ export const CLASSES: Readonly<Record<ClassId, ClassDefinition>> = {
     fixedSkills: ['Tinkering'],
     skillChoices: [{ options: ['Alchemy', 'Boating'] }],
     startingSkillPoints: 10,
-    // TODO: SPEC.md §2 defers Worker trait names/text to the 0e rules; fill in from the rulebook.
-    traits: [],
+    traits: [
+      {
+        name: 'Tenacity',
+        description: 'When you roll a critical success, you gain 1 Skill Point.',
+      },
+    ],
     eligibleRucksacks: ['Excavation', 'Exertion', 'Exploration'],
   },
   philosopher: {
@@ -22,7 +46,16 @@ export const CLASSES: Readonly<Record<ClassId, ClassDefinition>> = {
     fixedSkills: ['Literacy'],
     skillChoices: [{ options: ['Basic Care', 'Alchemy'] }, { options: ['Knowledge', 'Perception'] }],
     startingSkillPoints: 7,
-    traits: [{ name: 'Rational' }, { name: 'Loss of Reason' }],
+    traits: [
+      {
+        name: 'Rational',
+        description: 'When you roll a critical success, nearby party members gain 5 Hope.',
+      },
+      {
+        name: 'Loss of Reason',
+        description: 'When you roll a critical failure, nearby party members lose 5 Hope.',
+      },
+    ],
     eligibleRucksacks: ['Examination', 'Experimentation', 'Exploration'],
   },
   stranger: {
@@ -37,7 +70,7 @@ export const CLASSES: Readonly<Record<ClassId, ClassDefinition>> = {
       {
         name: 'Odd Presence',
         description:
-          "Non-Stranger party members lose 2 Hope when touching or waking up in the Stranger's presence.",
+          'When non-Stranger party members touch you or wake up in your presence, they lose 2 Hope.',
       },
     ],
     eligibleRucksacks: ['Extraction', 'Excommunication', 'Exploration'],
@@ -50,7 +83,16 @@ export const CLASSES: Readonly<Record<ClassId, ClassDefinition>> = {
     fixedSkills: [],
     skillChoices: [{ options: ['Archery', 'Firearms'] }, { options: ['Hiding', 'Animals'] }],
     startingSkillPoints: 5,
-    traits: [{ name: 'Thrill of the Hunt' }, { name: 'Falling Prey' }],
+    traits: [
+      {
+        name: 'Thrill of the Hunt',
+        description: 'When you roll a critical success on a Will check, increase your Will by 1.',
+      },
+      {
+        name: 'Falling Prey',
+        description: 'When you Despair, all nearby party members must succeed a Hope Save or Despair as well.',
+      },
+    ],
     eligibleRucksacks: ['Extermination', 'Exhibition', 'Exploration'],
   },
 }

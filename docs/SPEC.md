@@ -27,28 +27,34 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - **Modifiers:** `Strength +10`, `Body +5`, `Mind +5`, `Spirit +5`
   - **Starting Skills:** `Tinkering` (fixed) + **Choose 1:** `Alchemy` OR `Boating`
   - **Starting Skill Points:** `10`
-  - **Class Traits:** Display descriptive Worker class traits from 0e rules.
+  - **Class Traits:**
+    - *Tenacity:* When you roll a critical success, you gain 1 Skill Point.
   - **Eligible Rucksacks:** `Excavation`, `Exertion`, `Exploration`
 
 - **The Philosopher**
   - **Modifiers:** `Intellect +10`, `Mind +5`
   - **Starting Skills:** `Literacy` (fixed) + **Choose 1:** `Basic Care` OR `Alchemy` + **Choose 1:** `Knowledge` OR `Perception`
   - **Starting Skill Points:** `7`
-  - **Class Traits:** *Rational* and *Loss of Reason*
+  - **Class Traits:**
+    - *Rational:* When you roll a critical success, nearby party members gain 5 Hope.
+    - *Loss of Reason:* When you roll a critical failure, nearby party members lose 5 Hope.
   - **Eligible Rucksacks:** `Examination`, `Experimentation`, `Exploration`
 
 - **The Stranger**
   - **Modifiers:** `Intellect +5`, `Will +5`, `Mind +40`, `Body -10`, `Spirit -10`
   - **Starting Skills:** `Foglore` (fixed), `Fog Vision` (fixed)
   - **Starting Skill Points:** `5`
-  - **Class Traits:** *Odd Presence* (non-Stranger party members lose 2 Hope when touching or waking up in the Stranger's presence)
+  - **Class Traits:**
+    - *Odd Presence:* When non-Stranger party members touch you or wake up in your presence, they lose 2 Hope.
   - **Eligible Rucksacks:** `Extraction`, `Excommunication`, `Exploration`
 
 - **The Hunter**
   - **Modifiers:** `Will +10`, `Body +5`, `Spirit +10`
   - **Starting Skills:** **Choose 1:** `Archery` OR `Firearms` + **Choose 1:** `Hiding` OR `Animals`
   - **Starting Skill Points:** `5`
-  - **Class Traits:** *Thrill of the Hunt* and *Falling Prey*
+  - **Class Traits:**
+    - *Thrill of the Hunt:* When you roll a critical success on a Will check, increase your Will by 1.
+    - *Falling Prey:* When you Despair, all nearby party members must succeed a Hope Save or Despair as well.
   - **Eligible Rucksacks:** `Extermination`, `Exhibition`, `Exploration`
 
 ---

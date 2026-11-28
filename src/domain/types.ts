@@ -239,8 +239,7 @@ export type ClassId = 'worker' | 'philosopher' | 'stranger' | 'hunter'
 
 export interface ClassTrait {
   name: string
-  /** Rules text. Omitted where docs/SPEC.md gives only the trait name. */
-  description?: string
+  description: string
 }
 
 /** A "choose exactly one" starting-skill slot. */

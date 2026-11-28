@@ -11,3 +11,8 @@ export const SAVE_LABELS: Readonly<Record<SaveKey, string>> = {
   mind: 'Mind',
   spirit: 'Spirit',
 }
+
+/** `+10` / `-10` with a true minus sign for display. */
+export function formatSigned(value: number): string {
+  return value < 0 ? `−${Math.abs(value)}` : `+${value}`
+}

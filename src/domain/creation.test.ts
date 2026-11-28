@@ -5,6 +5,7 @@ import {
   rollBaseSaves,
   rollBaseStats,
   selectClassSkillChoice,
+  setBaseAttributes,
 } from './creation'
 import { CLASS_IDS, CLASSES } from './data/classes'
 import { constantRng, facesRng, seededRng } from './testing/rng'
@@ -227,5 +228,32 @@ describe('class data', () => {
     )
     expect(new Set(unique).size).toBe(8)
     expect(unique).toHaveLength(8)
+  })
+})
+
+describe('setBaseAttributes', () => {
+  it('recomputes final values and Health while keeping class and choices', () => {
+    const worker = selectClassSkillChoice(applyClass(newChar(), 'worker'), 0, 'Boating')
+    const updated = setBaseAttributes(
+      worker,
+      { strength: 12, intellect: 20, will: 30 },
+      { body: 5, mind: 10, spirit: 50 },
+    )
+    expect(updated.classId).toBe('worker')
+    expect(updated.skills).toEqual(worker.skills)
+    expect(updated.skillPoints).toBe(worker.skillPoints)
+    expect(updated.stats).toEqual({ strength: 22, intellect: 20, will: 30 })
+    expect(updated.saves).toEqual({ body: 10, mind: 15, spirit: 55 })
+    expect(updated.health).toEqual({ max: 22, current: 22 })
+    expect(updated.hope).toEqual({ max: 100, current: 100 })
+  })
+
+  it('leaves a classless character with final values equal to base', () => {
+    const base = { strength: 6, intellect: 60, will: 33 }
+    const saves = { body: 5, mind: 50, spirit: 25 }
+    const c = setBaseAttributes(newChar(), base, saves)
+    expect(c.stats).toEqual(base)
+    expect(c.saves).toEqual(saves)
+    expect(c.health).toEqual({ max: 6, current: 6 })
   })
 })
