@@ -3,7 +3,6 @@ import Box from '@mui/material/Box'
 import Step from '@mui/material/Step'
 import StepLabel from '@mui/material/StepLabel'
 import Stepper from '@mui/material/Stepper'
-import Typography from '@mui/material/Typography'
 import { AttributeRollStep } from './components/AttributeRollStep'
 import { AttributeSummary } from './components/AttributeSummary'
 import { ClassSelectStep } from './components/ClassSelectStep'
@@ -27,7 +26,7 @@ import {
 } from './domain/creation'
 import { getClass } from './domain/data/classes'
 import type { Character, ClassId, SaveKey, StatKey } from './domain/types'
-import { APP_MAX_WIDTH_PX } from './theme'
+import { APP_MAX_WIDTH_PX, TRACKER_MAX_WIDTH_PX } from './theme'
 
 const STEPS = ['Stats', 'Saves', 'Class', 'Traits', 'Health & Hope'] as const
 const [STATS_STEP, SAVES_STEP, CLASS_STEP, TRAITS_STEP, VITALS_STEP] = [0, 1, 2, 3, 4]
@@ -58,15 +57,19 @@ export default function App() {
   }
 
   return (
-    <Box
-      component="main"
-      sx={{ maxWidth: APP_MAX_WIDTH_PX, mx: 'auto', px: 2, py: 3, minHeight: '100dvh' }}
-    >
-      <Typography variant="h5" component="h1" sx={{ fontWeight: 700, mb: 2 }}>
-        Fatherfog 0e
-      </Typography>
-
-      <Stepper activeStep={activeStep} alternativeLabel sx={{ mb: 3 }}>
+    <Box component="main" sx={{ px: 2, py: 3, minHeight: '100dvh' }}>
+      {/* Hidden on phones (< sm) to free vertical space; wider than the card on sm+. */}
+      <Stepper
+        activeStep={activeStep}
+        alternativeLabel
+        sx={{
+          display: { xs: 'none', sm: 'flex' },
+          maxWidth: TRACKER_MAX_WIDTH_PX,
+          width: '100%',
+          mx: 'auto',
+          mb: 3,
+        }}
+      >
         {STEPS.map((label) => (
           <Step key={label}>
             <StepLabel>{label}</StepLabel>
@@ -74,63 +77,65 @@ export default function App() {
         ))}
       </Stepper>
 
-      {activeStep === STATS_STEP && (
-        <AttributeRollStep
-          key="stats"
-          title="Roll 6d10 for each Stat"
-          keys={STAT_KEYS}
-          labels={STAT_LABELS}
-          dice={STAT_DICE}
-          values={stats}
-          onChange={setStats}
-          onRoll={() => setStats(rollBaseStats())}
-          onConfirm={() => setActiveStep(SAVES_STEP)}
-        />
-      )}
+      <Box sx={{ maxWidth: APP_MAX_WIDTH_PX, mx: 'auto' }}>
+        {activeStep === STATS_STEP && (
+          <AttributeRollStep
+            key="stats"
+            title="Roll 6d10 for each Stat"
+            keys={STAT_KEYS}
+            labels={STAT_LABELS}
+            dice={STAT_DICE}
+            values={stats}
+            onChange={setStats}
+            onRoll={() => setStats(rollBaseStats())}
+            onConfirm={() => setActiveStep(SAVES_STEP)}
+          />
+        )}
 
-      {activeStep === SAVES_STEP && (
-        <AttributeRollStep
-          key="saves"
-          title="Roll 5d10 for each Save"
-          keys={SAVE_KEYS}
-          labels={SAVE_LABELS}
-          dice={SAVE_DICE}
-          values={saves}
-          onChange={setSaves}
-          onRoll={() => setSaves(rollBaseSaves())}
-          onConfirm={confirmSaves}
-          onBack={() => setActiveStep(STATS_STEP)}
-        />
-      )}
+        {activeStep === SAVES_STEP && (
+          <AttributeRollStep
+            key="saves"
+            title="Roll 5d10 for each Save"
+            keys={SAVE_KEYS}
+            labels={SAVE_LABELS}
+            dice={SAVE_DICE}
+            values={saves}
+            onChange={setSaves}
+            onRoll={() => setSaves(rollBaseSaves())}
+            onConfirm={confirmSaves}
+            onBack={() => setActiveStep(STATS_STEP)}
+          />
+        )}
 
-      {activeStep === CLASS_STEP && character && (
-        <ClassSelectStep
-          initialClassId={character.classId}
-          onConfirm={confirmClass}
-          onBack={() => setActiveStep(SAVES_STEP)}
-        />
-      )}
+        {activeStep === CLASS_STEP && character && (
+          <ClassSelectStep
+            initialClassId={character.classId}
+            onConfirm={confirmClass}
+            onBack={() => setActiveStep(SAVES_STEP)}
+          />
+        )}
 
-      {activeStep === TRAITS_STEP && character?.classId && (
-        <ClassTraitsStep
-          selectedClass={getClass(character.classId)}
-          onConfirm={() => setActiveStep(VITALS_STEP)}
-          onBack={() => setActiveStep(CLASS_STEP)}
-        />
-      )}
+        {activeStep === TRAITS_STEP && character?.classId && (
+          <ClassTraitsStep
+            selectedClass={getClass(character.classId)}
+            onConfirm={() => setActiveStep(VITALS_STEP)}
+            onBack={() => setActiveStep(CLASS_STEP)}
+          />
+        )}
 
-      {activeStep === VITALS_STEP && character && (
-        <VitalsStep
-          health={character.health}
-          hope={character.hope}
-          onConfirm={() => setActiveStep(DONE)}
-          onBack={() => setActiveStep(TRAITS_STEP)}
-        />
-      )}
+        {activeStep === VITALS_STEP && character && (
+          <VitalsStep
+            health={character.health}
+            hope={character.hope}
+            onConfirm={() => setActiveStep(DONE)}
+            onBack={() => setActiveStep(TRAITS_STEP)}
+          />
+        )}
 
-      {activeStep === DONE && character && (
-        <AttributeSummary character={character} onBack={() => setActiveStep(VITALS_STEP)} />
-      )}
+        {activeStep === DONE && character && (
+          <AttributeSummary character={character} onBack={() => setActiveStep(VITALS_STEP)} />
+        )}
+      </Box>
     </Box>
   )
 }

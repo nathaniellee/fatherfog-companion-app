@@ -3,8 +3,11 @@ import { createTheme } from '@mui/material/styles'
 /** Minimum tap target for every interactive control (48×48px). */
 export const MIN_TOUCH_TARGET_PX = 48
 
-/** Mobile-first column width for the creation wizard. */
+/** Mobile-first column width for the wizard step card (all viewports). */
 export const APP_MAX_WIDTH_PX = 430
+
+/** Wider column for the step tracker on `sm+` so labels never wrap or cramp. */
+export const TRACKER_MAX_WIDTH_PX = 680
 
 export const theme = createTheme({
   palette: {
