@@ -115,17 +115,25 @@ export type MasterSkillId =
 /** All 56 skills on the authoritative sheet graph. */
 export type SkillId = CommonSkillId | ExpertSkillId | MasterSkillId
 
+/** Roll bonus granted by each rank: common +10, expert +15, master +20. */
+export type SkillBonus = 10 | 15 | 20
+
 /** Static definition of a skill node in the prerequisite graph. */
 export interface SkillDefinition {
   id: SkillId
+  /** Display name; the label before any custom prefix (e.g. "Weapon Specialty"). */
+  name: string
   rank: SkillRank
+  bonus: SkillBonus
   /**
    * OR-logic: owning ANY listed skill satisfies the prerequisite.
    * An empty array means no prerequisite.
    */
   prerequisites: readonly SkillId[]
   /** True for `*Specialty` / `*Mastery` / `*Familiar` skills that need a user label. */
-  customizable: boolean
+  isCustomizable: boolean
+  /** Canonical rulebook description. */
+  description: string
 }
 
 export type SkillSource = 'class' | 'classChoice' | 'coinStory' | 'legacyArtifact' | 'purchase'
