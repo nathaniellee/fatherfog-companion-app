@@ -387,6 +387,7 @@ export interface Character {
   isDead: boolean
 
   skills: OwnedSkill[]
+  /** Skill Point budget (class start + grants). Spent SP = purchased skills × 5. */
   skillPoints: number
 
   rucksackId: RucksackId | null

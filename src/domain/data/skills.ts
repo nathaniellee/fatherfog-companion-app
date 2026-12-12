@@ -1,4 +1,5 @@
-import type { SkillBonus, SkillDefinition, SkillId, SkillRank } from '../types'
+import type { ClassId, SkillBonus, SkillDefinition, SkillId, SkillRank } from '../types'
+import { getClass } from './classes'
 
 /** Roll bonus per rank (docs/SPEC.md §5). */
 export const SKILL_BONUS_BY_RANK: Readonly<Record<SkillRank, SkillBonus>> = {
@@ -219,4 +220,24 @@ export const SKILLS: Readonly<Record<SkillId, SkillDefinition>> = Object.fromEnt
 
 export function getSkill(skillId: SkillId): SkillDefinition {
   return SKILLS[skillId]
+}
+
+/** A class's starting skill package (docs/SPEC.md §2), derived from `CLASSES`. */
+export interface ClassSkillPackage {
+  fixedSkills: readonly SkillId[]
+  /** Binary "choose one" groups: 0 (Stranger), 1 (Worker), or 2 (Philosopher, Hunter). */
+  skillChoices: readonly (readonly [SkillId, SkillId])[]
+  startingSkillPoints: number
+}
+
+export function classSkillPackage(classId: ClassId): ClassSkillPackage {
+  const cls = getClass(classId)
+  return {
+    fixedSkills: cls.fixedSkills,
+    skillChoices: cls.skillChoices.map((c) => {
+      const [a, b] = c.options
+      return [a, b] as const
+    }),
+    startingSkillPoints: cls.startingSkillPoints,
+  }
 }
