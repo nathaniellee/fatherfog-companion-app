@@ -11,10 +11,11 @@ import {
   purchaseBlocker,
   purchaseSkill,
   purchasedSkills,
+  removeOrphanedPurchases,
   removePurchasedSkill,
   togglePurchasedSkill,
 } from './skillTree'
-import type { Character, ClassId, SkillId } from './types'
+import type { Character, ClassId, OwnedSkill, SkillId, SkillSource } from './types'
 
 const BASE = { strength: 30, intellect: 30, will: 30 }
 const SAVES = { body: 25, mind: 25, spirit: 25 }
@@ -105,6 +106,80 @@ describe('removing purchases', () => {
 
   it('toggle buys an unpurchased skill', () => {
     expect(purchasedIds(togglePurchasedSkill(charOf('worker'), 'Art'))).toEqual(['Art'])
+  })
+})
+
+describe('removeOrphanedPurchases', () => {
+  const owned = (skillId: SkillId, source: SkillSource = 'purchase'): OwnedSkill => ({ skillId, source })
+
+  /** A worker whose skill list is set directly, bypassing purchase checks. */
+  function withSkills(...skills: OwnedSkill[]): Character {
+    return { ...charOf('worker'), skillPoints: 30, skills }
+  }
+
+  const ids = (c: Character): SkillId[] => c.skills.map((s) => s.skillId)
+
+  it('returns the same character when nothing is orphaned', () => {
+    const c = withSkills(owned('Tinkering', 'class'), owned('Basic Care'), owned('Anatomy'))
+    expect(removeOrphanedPurchases(c)).toBe(c)
+  })
+
+  it('returns the same character when there are no skills at all', () => {
+    const c = withSkills()
+    expect(removeOrphanedPurchases(c)).toBe(c)
+  })
+
+  it('removes a single purchase whose prerequisite is missing', () => {
+    const c = withSkills(owned('Art'), owned('Anatomy'))
+    expect(ids(removeOrphanedPurchases(c))).toEqual(['Art'])
+  })
+
+  it('cascades through a chain of dependents', () => {
+    const c = withSkills(owned('Fishing'), owned('Anatomy'), owned('Surgery'))
+    expect(ids(removeOrphanedPurchases(c))).toEqual(['Fishing'])
+  })
+
+  it('cascades regardless of the order skills are listed in', () => {
+    const c = withSkills(owned('Surgery'), owned('Fishing'), owned('Anatomy'))
+    expect(ids(removeOrphanedPurchases(c))).toEqual(['Fishing'])
+  })
+
+  it('keeps purchases that satisfy any one OR prerequisite', () => {
+    const c = withSkills(owned('Foraging'), owned('Botany'), owned('Medicine'))
+    expect(removeOrphanedPurchases(c)).toBe(c)
+  })
+
+  it('keeps purchases whose prerequisite comes from a non-purchase source', () => {
+    const c = withSkills(owned('Basic Care', 'coinStory'), owned('Anatomy'), owned('Surgery'))
+    expect(removeOrphanedPurchases(c)).toBe(c)
+  })
+
+  it('never removes non-purchase skills, even with unmet prerequisites', () => {
+    const c = withSkills(owned('Anatomy', 'classChoice'), owned('Surgery', 'legacyArtifact'), owned('Botany'))
+    expect(removeOrphanedPurchases(c).skills).toEqual([
+      owned('Anatomy', 'classChoice'),
+      owned('Surgery', 'legacyArtifact'),
+    ])
+  })
+
+  it('preserves the order of remaining skills and other character fields', () => {
+    const c = withSkills(owned('Art'), owned('Anatomy'), owned('Tinkering', 'class'), owned('Fishing'))
+    const result = removeOrphanedPurchases(c)
+    expect(ids(result)).toEqual(['Art', 'Tinkering', 'Fishing'])
+    expect({ ...result, skills: c.skills }).toEqual(c)
+  })
+
+  it('refunds Skill Points for every removed purchase', () => {
+    const c = withSkills(owned('Art'), owned('Anatomy'), owned('Surgery'))
+    expect(availableSkillPoints(c)).toBe(15)
+    expect(availableSkillPoints(removeOrphanedPurchases(c))).toBe(25)
+  })
+
+  it('does not mutate the input character', () => {
+    const c = withSkills(owned('Anatomy'), owned('Surgery'))
+    const snapshot = structuredClone(c)
+    removeOrphanedPurchases(c)
+    expect(c).toEqual(snapshot)
   })
 })
 

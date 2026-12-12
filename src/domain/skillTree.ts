@@ -54,17 +54,14 @@ export function canPurchaseSkill(character: Character, skillId: SkillId): boolea
 }
 
 /**
- * Repeatedly removes purchased skills whose prerequisites are no longer met
+ * Recursively removes purchased skills whose prerequisites are no longer met
  * (e.g. Surgery after Anatomy is dropped), refunding their Skill Points.
  * Skills from other sources are never removed.
  */
 export function removeOrphanedPurchases(character: Character): Character {
-  let current = character
-  for (;;) {
-    const orphan = current.skills.find((s) => isPurchase(s) && !prerequisitesMet(current, s.skillId))
-    if (!orphan) return current
-    current = { ...current, skills: current.skills.filter((s) => s !== orphan) }
-  }
+  const orphan = character.skills.find((s) => isPurchase(s) && !prerequisitesMet(character, s.skillId))
+  if (!orphan) return character
+  return removeOrphanedPurchases({ ...character, skills: character.skills.filter((s) => s !== orphan) })
 }
 
 /** Buys `skillId` for {@link SKILL_COST}. Throws if {@link purchaseBlocker} objects. */
