@@ -64,9 +64,9 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - `Excavation`, `Exertion`, `Exploration`, `Examination`, `Experimentation`, `Extraction`, `Excommunication`, `Extermination`, `Exhibition`.
   - **Double-Duty Manifests:** Each Rucksack entry provides a `displayLabel` for selection cards AND a typed grant (`catalogItemId`, `quantity: number | { count: number; sides: number }`, `customName?`, or `grantRations?: number`).
   - Examples of `customName` mappings onto canonical catalog items:
-    - *Exertion:* `Great Weapon` $\rightarrow$ `customName: "Great Hammer"`
-    - *Extermination:* `Hand Weapon` $\rightarrow$ `customName: "Short Sword"`, `Arrows` (`2d10`), `Leather` armor
-    - *Exhibition:* `Hand Weapon` $\rightarrow$ `customName: "Rapier"`, `Powder Shot` (`1d10`)
+    - *Exertion:* `Great Weapon` → `customName: "Great Hammer"`
+    - *Extermination:* `Hand Weapon` → `customName: "Short Sword"`, `Arrows` (`2d10`), `Leather` armor
+    - *Exhibition:* `Hand Weapon` → `customName: "Rapier"`, `Powder Shot` (`1d10`)
     - *Experimentation:* `Tomes of Knowledge` (`3`) — standard narrative inventory item, no creation-time prompt.
 - **Equipment Catalog (`src/domain/data/equipment.ts`):**
   - Covers General Equipment (35 items), Melee Weapons (9 items), Defensive Gear (5 items — `(Off-Hand Weapon)` is NOT a catalog item), and Ranged Weapons (12 items).
@@ -97,46 +97,66 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 - **Ranks & Target Bonuses:** `common` (`+10`), `expert` (`+15`), `master` (`+20`).
 - **Cost:** Flat **`5` Skill Points** per purchase across all ranks.
 - **Authoritative Sheet Graph (`src/domain/data/skills.ts`):**
-  - **Common (`+10`, `prerequisites: []`) — 20 skills:** `Tinkering`, `Art`, `Knowledge`, `Athletics`, `Foglore`, `Boating`, `Riding`, `Animals`, `Basic Care` *(Common +10 per sheet)*, `Foraging`, `Alchemy`, `Fighting`, `Archery`, `Firearms`, `Throwing`, `Hiding`, `Performance`, `Fishing`, `Literacy`, `Perception`.
+  - **Common (`+10`, `prerequisites: []`) — 20 skills:**
+    - `Tinkering` — Intuition and understanding of tools, mechanics, and their inner workings.
+    - `Art` — Understanding creative activity and expressions.
+    - `Knowledge` — Basic understanding of history, cultures, traditions, and religions.
+    - `Athletics` — Coordination when attempting tasks requiring physical exertion and skill.
+    - `Foglore` — Knowledge of traditional beliefs, customs, and stories about the Fog.
+    - `Boating` — Rowing or sailing experience.
+    - `Riding` — Controlling and steering mountable, weight-bearing creatures.
+    - `Animals` — Knowledge of creatures both wild and domestic.
+    - `Basic Care` *(Common +10 per sheet)* — Formal training and/or experience in the care and treatment of wounds.
+    - `Foraging` — Gathering food and provisions from outdoors.
+    - `Alchemy` — Identification of physical substances and how they may interact.
+    - `Fighting` — General experience and training with physical confrontations.
+    - `Archery` — Using a bow to strike targets from a distance with accuracy and control.
+    - `Firearms` — Training and/or experience using gunpowder-based Ranged Weapons.
+    - `Throwing` — Hurling objects such as stones, knives, or spears with accuracy and force.
+    - `Hiding` — Concealing one's self while remaining stationary.
+    - `Performance` — The flair for public speaking, acting, and entertaining others.
+    - `Fishing` — Experience and knowledge in the ability to catch fish from bodies of water.
+    - `Literacy` — Ability to read the "common" language.
+    - `Perception` — Ability to perceive something using the five senses.
   - **Expert (`+15`, OR-logic prerequisites) — 22 skills:**
-    - `Trade Specialty` *(custom)* $\leftarrow$ `Tinkering`
-    - `Smithing` $\leftarrow$ `Tinkering`
-    - `Art Specialty` *(custom)* $\leftarrow$ `Art`
-    - `Mysticism` $\leftarrow$ `Knowledge`
-    - `Athletic Specialty` *(custom)* $\leftarrow$ `Athletics`
-    - `Fog Vision` $\leftarrow$ `Foglore`
-    - `Piloting` $\leftarrow$ `Boating`
-    - `Trick Riding` $\leftarrow$ `Riding`
-    - `Animal Specialty` *(custom)* $\leftarrow$ `Animals`
-    - `Anatomy` $\leftarrow$ `Basic Care`
-    - `Botany` $\leftarrow$ `Basic Care` **OR** `Foraging`
-    - `Explosives` $\leftarrow$ `Alchemy`
-    - `Unarmed Combat` $\leftarrow$ `Fighting`
-    - `Navigation` $\leftarrow$ `[]` *(no prerequisite)*
-    - `Weapon Specialty` *(custom)* $\leftarrow$ `Fighting` **OR** `Archery` **OR** `Firearms` **OR** `Throwing`
-    - `Sleight of Hand` $\leftarrow$ `[]` *(no prerequisite)*
-    - `Sneaking` $\leftarrow$ `Hiding`
-    - `Performance Specialty` *(custom)* $\leftarrow$ `Performance`
-    - `Disguise` $\leftarrow$ `Performance`
-    - `Language` $\leftarrow$ `Literacy`
-    - `Understanding` $\leftarrow$ `Perception`
-    - `Tracking` $\leftarrow$ `Perception`
+    - `Trade Specialty` *(custom)* ← `Tinkering` — Expertise in a specific profession not requiring a forge, such as chandler, cooper, tailor, etc.
+    - `Smithing` ← `Tinkering` — Treating, heating, hammering, and forging metals.
+    - `Art Specialty` *(custom)* ← `Art` — Specific expertise in an art form such as painting, dance, sculpting, etc.
+    - `Mysticism` ← `Knowledge` — Knowledge of what many consider unnatural or spiritually taboo.
+    - `Athletic Specialty` *(custom)* ← `Athletics` — Expertise in a specific athletic task, such as climbing, swimming, gymnastics, etc.
+    - `Fog Vision` ← `Foglore` — Enhanced ability to see through the Fog, increasing the Range and clarity of what you see.
+    - `Piloting` ← `Boating` — Extensive knowledge of rivers, oceans, and how to use the vessels upon them.
+    - `Trick Riding` ← `Riding` — Acrobatics while mounted atop a weight-bearing creature.
+    - `Animal Specialty` *(custom)* ← `Animals` — Specific expertise in a species, such as wolves, sharks, owls, etc.
+    - `Anatomy` ← `Basic Care` — Knowledge of living organisms, their vital processes, and their construction.
+    - `Botany` ← `Basic Care` **OR** `Foraging` — Growing and identifying plant life.
+    - `Explosives` ← `Alchemy` — The creation and use of bombs, grenades, and other explosives.
+    - `Unarmed Combat` ← `Fighting` — Pugilism, kickboxing, grappling, etc.
+    - `Navigation` ← `[]` *(no prerequisite)* — Accurately ascertaining one's position as well as planning and following a route.
+    - `Weapon Specialty` *(custom)* ← `Fighting` **OR** `Archery` **OR** `Firearms` **OR** `Throwing` — Expertise in a specific Weapon type such as short swords, daggers, rifles, bows, etc.
+    - `Sleight of Hand` ← `[]` *(no prerequisite)* — Manual dexterity of performing illusions, palming objects, card tricks, etc.
+    - `Sneaking` ← `Hiding` — Remaining outside the awareness of others while moving.
+    - `Performance Specialty` *(custom)* ← `Performance` — Expertise in a specific type of performance, such as dance, theatre, specific instruments, etc.
+    - `Disguise` ← `Performance` — Concealing one's identity with the aid of costumes, makeup, and acting.
+    - `Language` ← `Literacy` — Ability to recognize foreign languages and crudely attempt to decipher them.
+    - `Understanding` ← `Perception` — Comprehending and predicting the mind and behavior of others.
+    - `Tracking` ← `Perception` — Finding and following tracks, footprints, and trails.
   - **Master (`+20`, OR-logic prerequisites) — 14 skills:**
-    - `Forge Specialty` *(custom)* $\leftarrow$ `Smithing`
-    - `Fog Whispers` $\leftarrow$ `Fog Vision`
-    - `Lock Picking` $\leftarrow$ `[]` *(no prerequisite)*
-    - `Command Specialty` *(custom)* $\leftarrow$ `Piloting` **OR** `Trick Riding`
-    - `Animal Familiar` *(custom)* $\leftarrow$ `Animal Specialty`
-    - `Surgery` $\leftarrow$ `Anatomy`
-    - `Medicine` $\leftarrow$ `Botany`
-    - `Cartography` $\leftarrow$ `Navigation`
-    - `Weapon Mastery` *(custom)* $\leftarrow$ `Weapon Specialty`
-    - `Cooking` $\leftarrow$ `[]` *(no prerequisite)*
-    - `Pickpocketing` $\leftarrow$ `Sleight of Hand` **OR** `Sneaking`
-    - `Persuasion` $\leftarrow$ `Disguise` **OR** `Language`
-    - `Language Specialty` *(custom)* $\leftarrow$ `Language`
-    - `Hypervigilance` $\leftarrow$ `Understanding` **OR** `Tracking`
-- **Customizable Skills:** Skills ending in `Specialty`, `Mastery`, or `Familiar` require a user-entered string (e.g., `"Handaxe"` $\rightarrow$ `"Handaxe Specialty"` / `"Handaxe Mastery"`, `"Squirrel"` $\rightarrow$ `"Squirrel Familiar"`). Characters may acquire the same customizable skill multiple times with distinct custom labels.
+    - `Forge Specialty` *(custom)* ← `Smithing` — Forging a specific Weapon type, such as short swords, shields, knives, rifles, etc.
+    - `Fog Whispers` ← `Fog Vision` — The Fog may commune with you in mysterious ways.
+    - `Lock Picking` ← `[]` *(no prerequisite)* — Using lockpicks to open a lock without the original key.
+    - `Command Specialty` *(custom)* ← `Piloting` **OR** `Trick Riding` — Guiding others with authority when they attempt what you have mastered.
+    - `Animal Familiar` *(custom)* ← `Animal Specialty` — A kinship with a specific single animal.
+    - `Surgery` ← `Anatomy` — Treating injuries, maladies, and deformities by cutting into the body.
+    - `Medicine` ← `Botany` — Preparing compounds used for the treatment and prevention of disease.
+    - `Cartography` ← `Navigation` — Drawing, creating, and understanding maps.
+    - `Weapon Mastery` *(custom)* ← `Weapon Specialty` — Mastery of one specific Weapon with which one is personally and intimately familiar.
+    - `Cooking` ← `[]` *(no prerequisite)* — Preparing delicious meals from a range of ingredients.
+    - `Pickpocketing` ← `Sleight of Hand` **OR** `Sneaking` — Procuring items from pockets without the owner's knowledge or consent.
+    - `Persuasion` ← `Disguise` **OR** `Language` — Convincing others to do or believe something.
+    - `Language Specialty` *(custom)* ← `Language` — Fluency in a specific language, both written and spoken.
+    - `Hypervigilance` ← `Understanding` **OR** `Tracking` — Heightened state of awareness. Being surprised or ambushed is unlikely.
+- **Customizable Skills:** Skills ending in `Specialty`, `Mastery`, or `Familiar` require a user-entered string (e.g., `"Handaxe"` → `"Handaxe Specialty"` / `"Handaxe Mastery"`, `"Squirrel"` → `"Squirrel Familiar"`). Characters may acquire the same customizable skill multiple times with distinct custom labels.
 - **Excluded:** `Unnatural Ability` is omitted from the deterministic skill tree (tracked via freeform character notes).
 
 ---

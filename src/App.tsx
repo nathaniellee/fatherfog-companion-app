@@ -7,6 +7,7 @@ import { AttributeRollStep } from './components/AttributeRollStep'
 import { AttributeSummary } from './components/AttributeSummary'
 import { ClassSelectStep } from './components/ClassSelectStep'
 import { ClassTraitsStep } from './components/ClassTraitsStep'
+import { SkillsStep } from './components/SkillsStep'
 import { VitalsStep } from './components/VitalsStep'
 import { SAVE_LABELS, STAT_LABELS } from './components/labels'
 import {
@@ -22,14 +23,16 @@ import {
   createCharacterFromBase,
   rollBaseSaves,
   rollBaseStats,
+  selectClassSkillChoice,
   setBaseAttributes,
 } from './domain/creation'
 import { getClass } from './domain/data/classes'
-import type { Character, ClassId, SaveKey, StatKey } from './domain/types'
+import { togglePurchasedSkill } from './domain/skillTree'
+import type { Character, ClassId, SaveKey, SkillId, StatKey } from './domain/types'
 import { APP_MAX_WIDTH_PX, TRACKER_MAX_WIDTH_PX } from './theme'
 
-const STEPS = ['Stats', 'Saves', 'Class', 'Traits', 'Health & Hope'] as const
-const [STATS_STEP, SAVES_STEP, CLASS_STEP, TRAITS_STEP, VITALS_STEP] = [0, 1, 2, 3, 4]
+const STEPS = ['Stats', 'Saves', 'Class', 'Traits', 'Health & Hope', 'Skills'] as const
+const [STATS_STEP, SAVES_STEP, CLASS_STEP, TRAITS_STEP, VITALS_STEP, SKILLS_STEP] = [0, 1, 2, 3, 4, 5]
 const DONE = STEPS.length
 
 export default function App() {
@@ -55,6 +58,12 @@ export default function App() {
     setCharacter((prev) => (prev ? applyClass(prev, classId) : prev))
     setActiveStep(TRAITS_STEP)
   }
+
+  const selectChoice = (choiceIndex: number, skillId: SkillId) =>
+    setCharacter((prev) => (prev ? selectClassSkillChoice(prev, choiceIndex, skillId) : prev))
+
+  const toggleSkill = (skillId: SkillId) =>
+    setCharacter((prev) => (prev ? togglePurchasedSkill(prev, skillId) : prev))
 
   return (
     <Box component="main" sx={{ px: 2, py: 3, minHeight: '100dvh' }}>
@@ -127,13 +136,23 @@ export default function App() {
           <VitalsStep
             health={character.health}
             hope={character.hope}
-            onConfirm={() => setActiveStep(DONE)}
+            onConfirm={() => setActiveStep(SKILLS_STEP)}
             onBack={() => setActiveStep(TRAITS_STEP)}
           />
         )}
 
+        {activeStep === SKILLS_STEP && character?.classId && (
+          <SkillsStep
+            character={character}
+            onSelectChoice={selectChoice}
+            onToggleSkill={toggleSkill}
+            onConfirm={() => setActiveStep(DONE)}
+            onBack={() => setActiveStep(VITALS_STEP)}
+          />
+        )}
+
         {activeStep === DONE && character && (
-          <AttributeSummary character={character} onBack={() => setActiveStep(VITALS_STEP)} />
+          <AttributeSummary character={character} onBack={() => setActiveStep(SKILLS_STEP)} />
         )}
       </Box>
     </Box>

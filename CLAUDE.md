@@ -1,10 +1,29 @@
 # Project Overview
-Mobile-first React web application for building *Fatherfog 0e* TTRPG characters.
+Mobile-first React web application for building *Fatherfog 0e* TTRPG characters. Rules reference: `docs/SPEC.md`.
+
+# Commands
+- `npm run dev` — Vite dev server
+- `npm run build` — typecheck (`tsc -b`) + production build
+- `npm run typecheck` — `tsc -b` only
+- `npm run lint` — oxlint (config in `.oxlintrc.json`)
+- `npm test` — Vitest, single run (`vitest run`); use `npm run test:watch` only interactively
+- `npm run preview` — serve the production build
+
+# Directory Map
+- `src/main.tsx` — entry; mounts `App` inside the MUI theme
+- `src/App.tsx` — creation wizard: MUI `Stepper` plus all wizard state (`useState`)
+- `src/theme.ts` — dark MUI theme and layout/touch-target constants
+- `src/components/` — one `*Step.tsx` per wizard step, plus shared widgets, `labels.ts`, `useLongPress.ts`
+- `src/domain/` — pure rules: `types.ts`, `dice.ts`, `creation.ts` (rolls, drafts, character assembly), `skillTree.ts` (prerequisites, purchases)
+- `src/domain/data/` — static game data (`classes.ts`, `skills.ts`)
+- `src/domain/testing/rng.ts` — seeded RNG for deterministic tests
+- Tests live beside source as `*.test.ts` (Vitest, `node` environment)
 
 # Tech Stack & UI
-- **Framework:** React with TypeScript (Vite)
-- **UI Library:** Material UI (MUI) — prioritize responsive, mobile-friendly touch targets (minimum 44x44px) and MUI `Stepper` components for the creation flow.
-- **State & Persistence:** Local client-side state with clean serialization for character export/save.
+- **Framework:** React 19 + TypeScript (Vite)
+- **UI Library:** Material UI (MUI) — mobile-first, touch targets ≥ 48×48px (`MIN_TOUCH_TARGET_PX` in `theme.ts`), MUI `Stepper` for the creation flow.
+- **Tooling:** Vitest for unit tests, oxlint for linting. No router or state library.
+- **State & Persistence:** Local `useState` in `App.tsx`; no save/export yet. Keep `Character` and draft types plain, JSON-serializable data so export/save stays trivial.
 
 # Architecture & Code Boundaries
 - **Strict Separation of Concerns:** Isolate all pure *Fatherfog 0e* rules math, dice/RNG utilities (including duplicate-filtering table rolls), stat derivations, and skill prerequisite trees inside `src/domain/`.
@@ -12,5 +31,5 @@ Mobile-first React web application for building *Fatherfog 0e* TTRPG characters.
 - **Presentation Layer:** Keep UI components in `src/components/` thin; they should render state and dispatch domain actions rather than embedding game rules logic.
 
 # Workflow & Conventions
-- Prefer small, testable pure functions with unit tests for rules calculations.
+- Prefer small, testable pure functions with unit tests for rules calculations; inject `Rng` and use `seededRng` in tests.
 - Ask before installing additional third-party dependencies beyond React, MUI, and standard Vite tooling.

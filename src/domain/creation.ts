@@ -4,6 +4,7 @@
  */
 import { getClass } from './data/classes'
 import { diceRange, rollDice } from './dice'
+import { removeOrphanedPurchases } from './skillTree'
 import {
   CHARACTER_SCHEMA_VERSION,
   type Character,
@@ -237,7 +238,14 @@ export function applyClass(character: Character, classId: ClassId): Character {
 
 /**
  * Fills (or replaces) one of the current class's "choose 1" starting-skill slots.
- * Throws on an invalid slot/option or if the skill is already owned from another source.
+ *
+ * - If the chosen skill was purchased, the purchase is dropped (refunding 5 SP)
+ *   since the class now grants it for free.
+ * - Switching away from a previous choice cascade-removes any purchased skills
+ *   that relied on it as their only prerequisite, refunding them too.
+ *
+ * Throws on an invalid slot/option or if the skill is already owned from a
+ * non-purchase source (e.g. a Coin Story).
  */
 export function selectClassSkillChoice(
   character: Character,
@@ -256,11 +264,16 @@ export function selectClassSkillChoice(
   }
 
   const withoutSlot = character.skills.filter(
-    (s) => !(s.source === 'classChoice' && slot.options.includes(s.skillId)),
+    (s) =>
+      !(s.source === 'classChoice' && slot.options.includes(s.skillId)) &&
+      !(s.source === 'purchase' && s.skillId === skillId && s.customLabel === undefined),
   )
   if (ownsSkill(withoutSlot, skillId)) {
     throw new Error(`${skillId} is already owned`)
   }
 
-  return { ...character, skills: [...withoutSlot, { skillId, source: 'classChoice' }] }
+  return removeOrphanedPurchases({
+    ...character,
+    skills: [...withoutSlot, { skillId, source: 'classChoice' }],
+  })
 }
