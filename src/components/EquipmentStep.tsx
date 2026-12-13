@@ -19,7 +19,7 @@ interface EquipmentStepProps {
   onBack: () => void
 }
 
-/** Step 7: pick one of the class's three rucksacks from a single-column radio list. */
+/** Pick one of the class's three rucksacks from a single-column radio list. */
 export function EquipmentStep({ character, onSelectRucksack, onConfirm, onBack }: EquipmentStepProps) {
   const rucksackIds = character.classId ? getClass(character.classId).eligibleRucksacks : []
   const selected = character.rucksackId

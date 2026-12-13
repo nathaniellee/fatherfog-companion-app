@@ -8,11 +8,14 @@ import Radio from '@mui/material/Radio'
 import RadioGroup from '@mui/material/RadioGroup'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import { flavorEffects } from '../domain/creation'
 import { getClass } from '../domain/data/classes'
 import {
+  SKILL_COST,
   availableSkillPoints,
   classSkillChoicesComplete,
   classSkillSelections,
+  grantedSkillIds,
   purchasedSkills,
 } from '../domain/skillTree'
 import type { Character, SkillId } from '../domain/types'
@@ -37,6 +40,8 @@ export function SkillsStep({ character, onSelectChoice, onToggleSkill, onConfirm
 
   const selections = classSkillSelections(character)
   const purchased = purchasedSkills(character).map((s) => s.skillId)
+  const granted = grantedSkillIds(character)
+  const { skillPointBonus, duplicateCreditSkill } = flavorEffects(character)
 
   return (
     <Paper variant="outlined" sx={{ p: 2.5 }}>
@@ -51,6 +56,23 @@ export function SkillsStep({ character, onSelectChoice, onToggleSkill, onConfirm
         </Stack>
 
         <SkillPointsBadge available={availableSkillPoints(character)} total={character.skillPoints} />
+
+        {skillPointBonus > 0 && (
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            Includes +{skillPointBonus} from your Coin Story
+            {duplicateCreditSkill &&
+              ` (your class already grants ${duplicateCreditSkill}, credited as ${SKILL_COST} Skill Points)`}
+            .
+          </Typography>
+        )}
+
+        {granted.length > 0 && (
+          <SkillChipList
+            label="Coin Story & Legacy Skills"
+            skills={granted}
+            emptyText=""
+          />
+        )}
 
         <SkillChipList
           label={`${cls.name.replace(/^The /, '')} Skills`}

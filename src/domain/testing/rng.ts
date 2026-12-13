@@ -27,3 +27,11 @@ export function seededRng(seed: number): Rng {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
+
+/** RNG yielding values that {@link rollIndex} maps to the given 0-based indices, in order (then repeats). */
+export function indicesRng(indices: readonly number[], sides = 100): Rng {
+  return facesRng(
+    indices.map((i) => i + 1),
+    sides,
+  )
+}

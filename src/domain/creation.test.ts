@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyClass,
+  applyCoinStory,
   createCharacter,
   rollBaseSaves,
   rollBaseStats,
@@ -171,7 +172,7 @@ describe('class switching', () => {
     expect(applyClass(worker, 'hunter').rucksackId).toBeNull()
   })
 
-  it('keeps Coin Story / Legacy Artifact skills and does not duplicate a fixed skill', () => {
+  it('drops hand-placed Coin Story / Legacy Artifact skills that no roll backs', () => {
     const c: Character = {
       ...newChar(),
       skills: [
@@ -179,10 +180,7 @@ describe('class switching', () => {
         { skillId: 'Cooking', source: 'legacyArtifact' },
       ],
     }
-    const worker = applyClass(c, 'worker')
-    expect(worker.skills).toEqual(c.skills)
-    const hunter = applyClass(worker, 'hunter')
-    expect(hunter.skills).toEqual(c.skills)
+    expect(skillIds(applyClass(c, 'hunter'))).toEqual([])
   })
 })
 
@@ -205,13 +203,20 @@ describe('selectClassSkillChoice', () => {
     )
   })
 
-  it('rejects a choice already owned from another source', () => {
-    const c: Character = {
-      ...applyClass(newChar(), 'worker'),
-      skills: [{ skillId: 'Alchemy', source: 'coinStory' }],
-    }
-    expect(() => selectClassSkillChoice(c, 0, 'Alchemy')).toThrow(/already owned/)
-    expect(skillIds(selectClassSkillChoice(c, 0, 'Boating'))).toEqual(['Alchemy', 'Boating'])
+  it('turns a Coin Story skill into +5 SP credit when chosen, and restores it when unchosen', () => {
+    const c = applyCoinStory(applyClass(newChar(), 'worker'), 4) // 4 = Alchemy
+    expect(c.skills).toContainEqual({ skillId: 'Alchemy', source: 'coinStory' })
+    expect(c.skillPoints).toBe(10)
+
+    const chosen = selectClassSkillChoice(c, 0, 'Alchemy')
+    expect(chosen.skills.filter((s) => s.skillId === 'Alchemy')).toEqual([
+      { skillId: 'Alchemy', source: 'classChoice' },
+    ])
+    expect(chosen.skillPoints).toBe(15)
+
+    const unchosen = selectClassSkillChoice(chosen, 0, 'Boating')
+    expect(unchosen.skills).toContainEqual({ skillId: 'Alchemy', source: 'coinStory' })
+    expect(unchosen.skillPoints).toBe(10)
   })
 })
 

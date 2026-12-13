@@ -250,10 +250,9 @@ export type CoinStoryEffect =
   | { kind: 'skillPoints'; amount: number }
   | { kind: 'grantSkill'; skillId: CommonSkillId }
   | { kind: 'maxHope'; delta: number }
-  | { kind: 'setCoin'; coin: number }
 
 export interface CoinStoryEntry extends TableEntry {
-  /** Starting coin granted by this story (e.g. `1c`). */
+  /** Starting coin set by this story (the Coin column; `-99` for index 99). */
   coin: number
   effect: CoinStoryEffect
 }

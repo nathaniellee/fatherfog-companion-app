@@ -64,6 +64,20 @@ export function removeOrphanedPurchases(character: Character): Character {
   return removeOrphanedPurchases({ ...character, skills: character.skills.filter((s) => s !== orphan) })
 }
 
+/**
+ * Refunds the most recent purchases (cascading to their dependents) until the
+ * Skill Point budget covers what is spent, e.g. after a re-rolled Coin Story
+ * takes back bonus points. No-op when nothing is overspent.
+ */
+export function trimOverspentPurchases(character: Character): Character {
+  if (availableSkillPoints(character) >= 0) return character
+  const latest = purchasedSkills(character).at(-1)
+  if (!latest) return character
+  return trimOverspentPurchases(
+    removeOrphanedPurchases({ ...character, skills: character.skills.filter((s) => s !== latest) }),
+  )
+}
+
 /** Buys `skillId` for {@link SKILL_COST}. Throws if {@link purchaseBlocker} objects. */
 export function purchaseSkill(character: Character, skillId: SkillId): Character {
   const blocker = purchaseBlocker(character, skillId)
@@ -126,5 +140,12 @@ export function skillOwnership(character: Character, skillId: SkillId): SkillOwn
 export function classSkillIds(character: Character): SkillId[] {
   return character.skills
     .filter((s) => s.source === 'class' || s.source === 'classChoice')
+    .map((s) => s.skillId)
+}
+
+/** Skills granted for free by a Coin Story or Legacy Artifact, in sheet order. */
+export function grantedSkillIds(character: Character): SkillId[] {
+  return character.skills
+    .filter((s) => s.source === 'coinStory' || s.source === 'legacyArtifact')
     .map((s) => s.skillId)
 }

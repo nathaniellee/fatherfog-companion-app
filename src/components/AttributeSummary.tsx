@@ -2,9 +2,10 @@ import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { SAVE_KEYS, STAT_KEYS } from '../domain/creation'
+import { SAVE_KEYS, STAT_KEYS, deriveDefense } from '../domain/creation'
 import { getClass } from '../domain/data/classes'
-import { getTotalDefense, inventoryItemLabel } from '../domain/equipment'
+import { getBrooch, getLegacyArtifact, getTrinket } from '../domain/data/flavor'
+import { inventoryItemLabel } from '../domain/equipment'
 import { availableSkillPoints } from '../domain/skillTree'
 import type { Character } from '../domain/types'
 import { SAVE_LABELS, STAT_LABELS } from './labels'
@@ -16,6 +17,7 @@ interface AttributeSummaryProps {
 
 /** End-of-wizard summary of the character built so far. */
 export function AttributeSummary({ character, onBack }: AttributeSummaryProps) {
+  const { broochIndex, trinketIndex, legacyArtifact } = character
   const rows = [
     ['Class', character.classId ? getClass(character.classId).name : '—'],
     ...STAT_KEYS.map((k) => [STAT_LABELS[k], character.stats[k]] as const),
@@ -27,7 +29,15 @@ export function AttributeSummary({ character, onBack }: AttributeSummaryProps) {
     ['Rucksack', character.rucksackId ?? '—'],
     ['Rations', character.rations],
     ['Equipment', character.inventory.map(inventoryItemLabel).join(', ') || 'None'],
-    ['Defense', getTotalDefense(character.inventory)],
+    ['Defense', deriveDefense(character)],
+    ['Coin', character.coin],
+    ['Cloak', character.cloakColor ?? '—'],
+    ['Brooch', broochIndex === null ? '—' : getBrooch(broochIndex).title],
+    ['Trinket', trinketIndex === null ? '—' : getTrinket(trinketIndex).title],
+    [
+      'Legacy Artifact',
+      !legacyArtifact ? '—' : legacyArtifact.revealed ? getLegacyArtifact(legacyArtifact.index).title : 'Secret',
+    ],
   ] as const
   return (
     <Paper variant="outlined" sx={{ p: 2.5 }}>

@@ -34,3 +34,11 @@ export function formatDice({ count, sides }: DiceExpression): string {
 export function rollDice(expression: DiceExpression, rng: Rng = Math.random): number {
   return rollDiceFaces(expression, rng).reduce((sum, face) => sum + face, 0)
 }
+
+/**
+ * Rolls a 0-indexed table result: `d10` → `0–9`, `d100` → `0–99`.
+ * Use for every 0-indexed flavor/coin/legacy table lookup.
+ */
+export function rollIndex(sides: number, rng: Rng = Math.random): number {
+  return rollDie(sides, rng) - 1
+}
