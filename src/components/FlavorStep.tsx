@@ -13,14 +13,10 @@ import {
   cloakColorEntry,
   getBrooch,
   getCoinStory,
-  getLegacyArtifact,
   getTrinket,
 } from '../domain/data/flavor'
-import type { Character, CloakColor, CoinStoryEntry, LegacyArtifactEntry } from '../domain/types'
+import type { Character, CloakColor, CoinStoryEntry } from '../domain/types'
 import { formatSigned } from './labels'
-
-export const LEGACY_OPT_IN_LABEL = 'Eligible for Starting Legacy Artifact (First Character / Guide Grant)'
-export const REVEAL_LABEL = 'Tap to Reveal (Secret)'
 
 interface FlavorStepProps {
   character: Character
@@ -29,8 +25,6 @@ interface FlavorStepProps {
   onRollBrooch: () => void
   onRollTrinket: () => void
   onRollCoinStory: () => void
-  onRollLegacyArtifact: () => void
-  onSetLegacyRevealed: (revealed: boolean) => void
   onConfirm: () => void
   onBack: () => void
 }
@@ -58,38 +52,27 @@ function FlavorSection({ title, children }: FlavorSectionProps) {
 }
 
 interface RolledResultProps {
-  index: number | null
+  rolled: boolean
   title: string | null
-  emptyText: string
-  rollLabel: string
   onRoll: () => void
   children?: ReactNode
 }
 
-/** A roll-once table result: a prompt and Roll button until rolled, then the result only. */
-function RolledResult({ index, title, emptyText, rollLabel, onRoll, children }: RolledResultProps) {
+/** A roll-once table result: a Roll button until rolled, then the result only. */
+function RolledResult({ rolled, title, onRoll, children }: RolledResultProps) {
   return (
-    <>
-      <Box aria-live="polite">
-        {index === null ? (
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {emptyText}
-          </Typography>
-        ) : (
-          <Stack spacing={0.5}>
-            <Typography sx={{ fontWeight: 700 }}>
-              {index}. {title}
-            </Typography>
-            {children}
-          </Stack>
-        )}
-      </Box>
-      {index === null && (
+    <Box aria-live="polite">
+      {rolled ? (
+        <Stack spacing={0.5}>
+          <Typography sx={{ fontWeight: 700 }}>{title}</Typography>
+          {children}
+        </Stack>
+      ) : (
         <Button variant="outlined" size="large" fullWidth onClick={onRoll}>
-          {rollLabel}
+          Roll
         </Button>
       )}
-    </>
+    </Box>
   )
 }
 
@@ -110,21 +93,10 @@ function coinStoryEffectText(character: Character, story: CoinStoryEntry): strin
   }
 }
 
-function legacyEffectText(artifact: LegacyArtifactEntry): string | null {
-  const { effect } = artifact
-  switch (effect.kind) {
-    case 'grantSkill':
-      return `Grants the ${effect.skillId} skill.`
-    case 'defense':
-      return `${formatSigned(effect.amount)} Defense`
-    case 'maxHope':
-      return `${formatSigned(effect.delta)} Maximum Hope`
-    case 'none':
-      return null
-  }
-}
-
-/** Cloak, Brooch, Trinket, Coin Story, and the opt-in secret Legacy Artifact. */
+/**
+ * Cloak, Brooch, Trinket, and Coin Story. The Legacy Artifact UI is withheld for
+ * now; its domain support (optional, not required by `flavorComplete`) remains.
+ */
 export function FlavorStep({
   character,
   onSelectCloak,
@@ -132,32 +104,21 @@ export function FlavorStep({
   onRollBrooch,
   onRollTrinket,
   onRollCoinStory,
-  onRollLegacyArtifact,
-  onSetLegacyRevealed,
   onConfirm,
   onBack,
 }: FlavorStepProps) {
   const cloakName = useId()
   const story = character.coinStoryIndex === null ? null : getCoinStory(character.coinStoryIndex)
   const storyEffect = story && coinStoryEffectText(character, story)
-  const legacy = character.legacyArtifact
-  const artifact = legacy ? getLegacyArtifact(legacy.index) : null
-  const artifactEffect = artifact && legacyEffectText(artifact)
 
   return (
     <Paper variant="outlined" sx={{ p: 2.5 }}>
       <Stack spacing={3}>
-        <Stack spacing={0.5}>
-          <Typography variant="h6" component="h2">
-            Flavor & Coin
-          </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Choose or roll your cloak, then roll for your brooch, trinket, and Coin Story. Each
-            d100 roll is final.
-          </Typography>
-        </Stack>
+        <Typography variant="h6" component="h2">
+          Flavor & Coin
+        </Typography>
 
-        <FlavorSection title="Cloak Color (d10)">
+        <FlavorSection title="Cloak Color">
           <RadioGroup
             aria-label="Cloak color"
             name={cloakName}
@@ -189,38 +150,28 @@ export function FlavorStep({
             </Typography>
           )}
           <Button variant="outlined" size="large" fullWidth onClick={onRollCloak}>
-            Roll d10
+            Roll
           </Button>
         </FlavorSection>
 
-        <FlavorSection title="Brooch (d100)">
+        <FlavorSection title="Brooch">
           <RolledResult
-            index={character.broochIndex}
+            rolled={character.broochIndex !== null}
             title={character.broochIndex === null ? null : getBrooch(character.broochIndex).title}
-            emptyText="Brooches are rolled, never chosen."
-            rollLabel="Roll d100"
             onRoll={onRollBrooch}
           />
         </FlavorSection>
 
-        <FlavorSection title="Trinket (d100)">
+        <FlavorSection title="Trinket">
           <RolledResult
-            index={character.trinketIndex}
+            rolled={character.trinketIndex !== null}
             title={character.trinketIndex === null ? null : getTrinket(character.trinketIndex).title}
-            emptyText="Trinkets are rolled, never chosen."
-            rollLabel="Roll d100"
             onRoll={onRollTrinket}
           />
         </FlavorSection>
 
-        <FlavorSection title="Coin Story (d100)">
-          <RolledResult
-            index={character.coinStoryIndex}
-            title={story ? `${story.coin} Coin` : null}
-            emptyText="Your Coin Story sets your starting Coin and may grant a skill."
-            rollLabel="Roll d100"
-            onRoll={onRollCoinStory}
-          >
+        <FlavorSection title="Coin Story">
+          <RolledResult rolled={story !== null} title={story ? `${story.coin} Coin` : null} onRoll={onRollCoinStory}>
             {story && (
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 {story.title}
@@ -232,45 +183,6 @@ export function FlavorStep({
               </Typography>
             )}
           </RolledResult>
-        </FlavorSection>
-
-        <FlavorSection title="Legacy Artifact (optional)">
-          {!legacy || !artifact ? (
-            <Button variant="outlined" size="large" fullWidth onClick={onRollLegacyArtifact}>
-              {LEGACY_OPT_IN_LABEL}
-            </Button>
-          ) : (
-            <Stack spacing={1.25}>
-              {legacy.revealed ? (
-                <Stack spacing={0.5} aria-live="polite">
-                  <Typography sx={{ fontWeight: 700 }}>
-                    {artifact.index}. {artifact.title}
-                  </Typography>
-                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                    {artifact.description}
-                  </Typography>
-                  {artifactEffect && (
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'primary.main' }}>
-                      {artifactEffect}
-                    </Typography>
-                  )}
-                </Stack>
-              ) : (
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                  Your Legacy Artifact is hidden from onlookers.
-                </Typography>
-              )}
-              <Button
-                variant={legacy.revealed ? 'text' : 'contained'}
-                size="large"
-                fullWidth
-                aria-pressed={legacy.revealed}
-                onClick={() => onSetLegacyRevealed(!legacy.revealed)}
-              >
-                {legacy.revealed ? 'Hide (Secret)' : REVEAL_LABEL}
-              </Button>
-            </Stack>
-          )}
         </FlavorSection>
 
         <Stack direction="row" spacing={1.5} sx={{ pt: 1, borderTop: 1, borderColor: 'divider' }}>

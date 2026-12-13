@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useEffect, useState } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   applyClass,
@@ -8,14 +8,12 @@ import {
   rollBrooch,
   rollCloakColor,
   rollCoinStory,
-  rollLegacyArtifact,
   rollTrinket,
   selectCloakColor,
-  setLegacyArtifactRevealed,
 } from '../../domain/creation'
 import { constantRng, indicesRng } from '../../domain/testing/rng'
 import type { Character, ClassId, Rng } from '../../domain/types'
-import { FlavorStep, LEGACY_OPT_IN_LABEL, REVEAL_LABEL } from '../FlavorStep'
+import { FlavorStep } from '../FlavorStep'
 
 afterEach(cleanup)
 
@@ -39,8 +37,6 @@ function Harness({ classId, rng }: { classId: ClassId; rng: Rng }) {
       onRollBrooch={() => roll(rollBrooch)}
       onRollTrinket={() => roll(rollTrinket)}
       onRollCoinStory={() => roll(rollCoinStory)}
-      onRollLegacyArtifact={() => roll(rollLegacyArtifact)}
-      onSetLegacyRevealed={(revealed) => setCharacter((c) => setLegacyArtifactRevealed(c, revealed))}
       onConfirm={() => {}}
       onBack={() => {}}
     />
@@ -48,7 +44,10 @@ function Harness({ classId, rng }: { classId: ClassId; rng: Rng }) {
 }
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement
-const rollButtons = () => screen.getAllByRole('button', { name: 'Roll d100' })
+const section = (name: string) => within(screen.getByRole('region', { name }))
+const ROLLED_SECTIONS = ['Brooch', 'Trinket', 'Coin Story'] as const
+const rollIn = (name: string) => fireEvent.click(section(name).getByRole('button', { name: 'Roll' }))
+const rollAll = () => ROLLED_SECTIONS.forEach(rollIn)
 
 describe('FlavorStep', () => {
   it('offers manual choice only for the cloak; brooch, trinket and Coin Story are roll-only', () => {
@@ -56,15 +55,15 @@ describe('FlavorStep', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(10)
     fireEvent.click(screen.getByRole('radio', { name: 'Purple' }))
     expect(latest().cloakColor).toBe('Purple')
-    expect(rollButtons()).toHaveLength(3)
+    for (const name of ROLLED_SECTIONS) expect(section(name).getByRole('button', { name: 'Roll' })).toBeTruthy()
   })
 
   it('enables Confirm once cloak, brooch, trinket and Coin Story are rolled', () => {
     render(<Harness classId="worker" rng={indicesRng([0])} />)
     expect(button('Confirm').disabled).toBe(true)
 
-    fireEvent.click(button('Roll d10'))
-    for (let i = 0; i < 3; i++) fireEvent.click(rollButtons()[0])
+    rollIn('Cloak Color')
+    rollAll()
 
     expect(latest()).toMatchObject({ cloakColor: 'Black', broochIndex: 0, trinketIndex: 0, coinStoryIndex: 0 })
     expect(button('Confirm').disabled).toBe(false)
@@ -72,40 +71,26 @@ describe('FlavorStep', () => {
 
   it('explains the +5 Skill Point credit when the Coin Story duplicates a class skill', () => {
     render(<Harness classId="worker" rng={indicesRng([10])} />)
-    for (let i = 0; i < 3; i++) fireEvent.click(rollButtons()[0])
+    rollAll()
     expect(latest().skillPoints).toBe(15)
     expect(screen.getByText(/already grants Tinkering: \+5 Skill Points/)).toBeTruthy()
   })
 
-  it('keeps the Legacy Artifact out of the page until revealed', () => {
-    render(<Harness classId="worker" rng={indicesRng([31])} />)
-    fireEvent.click(button(LEGACY_OPT_IN_LABEL))
-
-    expect(latest().legacyArtifact).toEqual({ index: 31, isSecret: true, revealed: false })
-    expect(screen.queryByText(/Gran Gran's Grimoire/)).toBeNull()
-    expect(screen.queryByText(/Cooking/)).toBeNull()
-
-    fireEvent.click(button(REVEAL_LABEL))
-    expect(screen.getByText(/Gran Gran's Grimoire/)).toBeTruthy()
-    expect(latest().legacyArtifact?.revealed).toBe(true)
-
-    fireEvent.click(button('Hide (Secret)'))
-    expect(screen.queryByText(/Gran Gran's Grimoire/)).toBeNull()
+  it('shows no dice notation, roll numbers or Legacy Artifact UI', () => {
+    render(<Harness classId="worker" rng={indicesRng([32])} />)
+    rollAll()
+    expect(screen.queryByText(/d100|d10\b/i)).toBeNull()
+    expect(screen.queryByText(/^\d+\. /)).toBeNull()
+    expect(screen.queryByText(/Legacy Artifact/)).toBeNull()
+    expect(latest().legacyArtifact).toBeNull()
   })
 
-  it('each d100 roll is final: its Roll button disappears and the result sticks', () => {
+  it('each table roll is final: its Roll button disappears and the result sticks', () => {
     render(<Harness classId="worker" rng={indicesRng([5, 40])} />)
-    for (let i = 0; i < 3; i++) fireEvent.click(rollButtons()[0])
-    fireEvent.click(button(LEGACY_OPT_IN_LABEL))
+    rollAll()
 
-    expect(screen.queryByRole('button', { name: /Roll d100/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: LEGACY_OPT_IN_LABEL })).toBeNull()
+    for (const name of ROLLED_SECTIONS) expect(section(name).queryByRole('button', { name: 'Roll' })).toBeNull()
     expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull()
-    expect(latest()).toMatchObject({
-      broochIndex: 5,
-      trinketIndex: 40,
-      coinStoryIndex: 5,
-      legacyArtifact: { index: 40 },
-    })
+    expect(latest()).toMatchObject({ broochIndex: 5, trinketIndex: 40, coinStoryIndex: 5 })
   })
 })

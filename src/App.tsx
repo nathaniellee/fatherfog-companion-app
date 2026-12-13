@@ -29,12 +29,10 @@ import {
   rollBrooch,
   rollCloakColor,
   rollCoinStory,
-  rollLegacyArtifact,
   rollTrinket,
   selectClassSkillChoice,
   selectCloakColor,
   setBaseAttributes,
-  setLegacyArtifactRevealed,
 } from './domain/creation'
 import { getClass } from './domain/data/classes'
 import { selectRucksack } from './domain/equipment'
@@ -187,8 +185,6 @@ export default function App() {
             onRollBrooch={() => roll(rollBrooch)}
             onRollTrinket={() => roll(rollTrinket)}
             onRollCoinStory={() => roll(rollCoinStory)}
-            onRollLegacyArtifact={() => roll(rollLegacyArtifact)}
-            onSetLegacyRevealed={(revealed) => update((c) => setLegacyArtifactRevealed(c, revealed))}
             onConfirm={() => setActiveStep(SKILLS_STEP)}
             onBack={() => setActiveStep(EQUIPMENT_STEP)}
           />
