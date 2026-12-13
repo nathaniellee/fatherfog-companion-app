@@ -608,7 +608,6 @@ const CATALOG = [
     availabilityPercent: 80,
     purchasable: true,
     stackable: false,
-    damage: '-',
     special: 'Immobilizes the target.',
   },
   {

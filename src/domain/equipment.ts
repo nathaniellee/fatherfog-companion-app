@@ -96,6 +96,24 @@ export function selectRucksack(character: Character, rucksackId: RucksackId, rng
     return character
   }
 
+  return grantRucksack(character, rucksackId, rng)
+}
+
+/**
+ * Re-rolls the current rucksack's dice quantities, replacing its items and
+ * rations. Purchased and Guide-granted items are kept.
+ *
+ * Throws if no rucksack is selected.
+ */
+export function rerollRucksack(character: Character, rng: Rng): Character {
+  if (!character.rucksackId) {
+    throw new Error('Select a rucksack before re-rolling it')
+  }
+  return grantRucksack(character, character.rucksackId, rng)
+}
+
+/** Replaces any current rucksack's items and rations with a fresh roll of `rucksackId`. */
+function grantRucksack(character: Character, rucksackId: RucksackId, rng: Rng): Character {
   const cleared = clearRucksack(character)
   const { items, rations } = resolveRucksack(rucksackId, rng)
   return {

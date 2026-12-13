@@ -204,4 +204,3 @@
 | `arrows` | Arrows | `ammunition` | `false` | Ammunition for Bow (10c per 12). |
 | `powder-shot` | Powder Shot | `ammunition` | `false` | Blackpowder ammunition for Rifle/Blunderbuss (10c per 1). |
 | `custom-item` | Custom Item | `custom` | `false` | Generic container for bespoke rucksack or Guide-awarded items (`customName` required). |
-```[cite: 1, 2, 3, 4, 5, 6, 7, 8]

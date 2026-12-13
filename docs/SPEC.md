@@ -64,7 +64,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - `Excavation`, `Exertion`, `Exploration`, `Examination`, `Experimentation`, `Extraction`, `Excommunication`, `Extermination`, `Exhibition`.
   - **Double-Duty Manifests:** Each Rucksack entry provides a `displayLabel` for selection cards AND a typed `grant` (discriminated union on `kind`):
     - `{ kind: 'item', catalogItemId: EquipmentId, quantity: number | { count: number; sides: number }, customName?: string }`
-    - `{ kind: 'rations', grantRations: number }`
+    - `{ kind: 'rations', grantRations: number | { count: number; sides: number } }` (e.g. *Exploration*'s `Rations (1d10)`)
     - `{ kind: 'waterskin', filled: boolean }`
   - `catalogItemId` is typed as the literal `EquipmentId` union derived from the catalog, so a manifest that references a missing or misspelled item fails to compile.
   - Dice quantities (`{ count, sides }`) are rolled at grant time with an injected `Rng`.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyClass, createCharacter } from './creation'
-import { clearRucksack, resolveQuantity, resolveRucksack, selectRucksack } from './equipment'
+import { clearRucksack, rerollRucksack, resolveQuantity, resolveRucksack, selectRucksack } from './equipment'
 import { constantRng, facesRng, seededRng } from './testing/rng'
 import type { Character, ClassId, InventoryItem } from './types'
 
@@ -134,6 +134,33 @@ describe('selectRucksack', () => {
   it('rejects rucksacks the class cannot take, and classless characters', () => {
     expect(() => selectRucksack(classed('worker'), 'Extermination', fives)).toThrow(RangeError)
     expect(() => selectRucksack(createCharacter({ id: 'x' }, fives), 'Exploration', fives)).toThrow()
+  })
+})
+
+describe('rerollRucksack', () => {
+  it('re-rolls dice quantities and replaces rucksack gear and rations only', () => {
+    const purchased: InventoryItem = {
+      instanceId: 'p1',
+      catalogItemId: 'rope',
+      name: 'Rope',
+      quantity: 1,
+      source: 'purchase',
+      equipped: false,
+    }
+    const start = { ...classed('worker'), inventory: [purchased], rations: 4 }
+    const first = selectRucksack(start, 'Exploration', facesRng([2, 3]))
+    expect(first.rations).toBe(7)
+
+    const rerolled = rerollRucksack(first, facesRng([9, 6]))
+    expect(rerolled).toEqual(selectRucksack(start, 'Exploration', facesRng([9, 6])))
+    expect(rerolled.inventory.find((i) => i.catalogItemId === 'torch')?.quantity).toBe(9)
+    expect(rerolled.rations).toBe(10)
+    expect(rerolled.rucksackRations).toBe(6)
+    expect(rerolled.inventory[0]).toBe(purchased)
+  })
+
+  it('throws when no rucksack is selected', () => {
+    expect(() => rerollRucksack(classed('worker'), fives)).toThrow()
   })
 })
 
