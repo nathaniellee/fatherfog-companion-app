@@ -32,4 +32,6 @@ Mobile-first React web application for building *Fatherfog 0e* TTRPG characters.
 
 # Workflow & Conventions
 - Prefer small, testable pure functions with unit tests for rules calculations; inject `Rng` and use `seededRng` in tests.
+- Rucksack manifests must reference catalog items by the literal `EquipmentId` union (derived from `data/equipment.ts`, e.g. via `as const`), never a bare `string`, so a bad item ID is a compile error.
+- Rucksack dice quantities (e.g. `Arrows` `2d10`) are rolled by a function that takes an injected `rng: Rng`; never call `Math.random` directly.
 - Ask before installing additional third-party dependencies beyond React, MUI, and standard Vite tooling.

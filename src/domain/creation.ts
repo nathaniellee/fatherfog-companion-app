@@ -4,6 +4,7 @@
  */
 import { getClass } from './data/classes'
 import { diceRange, rollDice } from './dice'
+import { clearRucksack } from './equipment'
 import { removeOrphanedPurchases } from './skillTree'
 import {
   CHARACTER_SCHEMA_VERSION,
@@ -175,6 +176,7 @@ export function createCharacterFromBase(
     rucksackId: null,
     inventory: [],
     rations: 0,
+    rucksackRations: 0,
     waterskin: { owned: false, filled: false },
     coin: 0,
     cloakColor: null,
@@ -204,7 +206,8 @@ function ownsSkill(skills: readonly OwnedSkill[], skillId: SkillId): boolean {
  *
  * - Switching to a different class resets all class-tied state: fixed and chosen
  *   class skills, purchased skills (refunding spent Skill Points), and any
- *   rucksack not eligible for the new class (`Exploration` is kept).
+ *   rucksack not eligible for the new class, along with its items and rations
+ *   (`Exploration` is kept).
  * - Re-selecting the current class only recomputes attributes, so a stray
  *   re-tap does not wipe the player's skill choices.
  *
@@ -222,17 +225,15 @@ export function applyClass(character: Character, classId: ClassId): Character {
     .filter((skillId) => !ownsSkill(retained, skillId))
     .map((skillId) => ({ skillId, source: 'class' }))
 
-  const rucksackId =
-    character.rucksackId && cls.eligibleRucksacks.includes(character.rucksackId)
-      ? character.rucksackId
-      : null
+  const keepsRucksack =
+    character.rucksackId !== null && cls.eligibleRucksacks.includes(character.rucksackId)
+  const withRucksack = keepsRucksack ? character : clearRucksack(character)
 
   return recomputeAttributes({
-    ...character,
+    ...withRucksack,
     classId,
     skills: [...retained, ...fixed],
     skillPoints: cls.startingSkillPoints,
-    rucksackId,
   })
 }
 

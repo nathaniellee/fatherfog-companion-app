@@ -11,7 +11,7 @@
   - `currentHope` initialized to `maxHope`.
 - **Defense:**
   - Integer initialized to `0`.
-  - Automatically derived from equipped gear: `Leather` (`+1`), `Shield` (`+2`), `Chain` (`+3`), `Plate` (`+5`), `Staff` (`+1`), `Lion Cape` (`+5`), `Aegis Armor` (`+5`), plus `+1` when wielding an off-hand one-handed melee weapon (only available when owning $\ge 2$ one-handed melee weapons and no Shield or two-handed Great Weapon is equipped).
+  - Automatically derived from equipped gear: `Leather` (`+1`), `Shield` (`+2`), `Chain` (`+3`), `Plate` (`+5`), `Staff` (`+1`), `Lion Cape` (`+5`), `Aegis Armor` (`+5`).
 - **Consumables (First-Class Fields):**
   - `rations: number` (initialized to `0`; incremented by Rucksack grants and `Dried Meal` purchases; never listed as a generic row in `inventory`).
   - `waterskin: { owned: boolean; filled: boolean }` (updated when `Waterskin` is acquired or toggled on the sheet).
@@ -62,14 +62,28 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 ## 3. Rucksacks & Equipment Catalog
 - **9 Class-Mapped Rucksacks (3 per class):**
   - `Excavation`, `Exertion`, `Exploration`, `Examination`, `Experimentation`, `Extraction`, `Excommunication`, `Extermination`, `Exhibition`.
-  - **Double-Duty Manifests:** Each Rucksack entry provides a `displayLabel` for selection cards AND a typed grant (`catalogItemId`, `quantity: number | { count: number; sides: number }`, `customName?`, or `grantRations?: number`).
+  - **Double-Duty Manifests:** Each Rucksack entry provides a `displayLabel` for selection cards AND a typed `grant` (discriminated union on `kind`):
+    - `{ kind: 'item', catalogItemId: EquipmentId, quantity: number | { count: number; sides: number }, customName?: string }`
+    - `{ kind: 'rations', grantRations: number }`
+    - `{ kind: 'waterskin', filled: boolean }`
+  - `catalogItemId` is typed as the literal `EquipmentId` union derived from the catalog, so a manifest that references a missing or misspelled item fails to compile.
+  - Dice quantities (`{ count, sides }`) are rolled at grant time with an injected `Rng`.
   - Examples of `customName` mappings onto canonical catalog items:
     - *Exertion:* `Great Weapon` → `customName: "Great Hammer"`
     - *Extermination:* `Hand Weapon` → `customName: "Short Sword"`, `Arrows` (`2d10`), `Leather` armor
     - *Exhibition:* `Hand Weapon` → `customName: "Rapier"`, `Powder Shot` (`1d10`)
     - *Experimentation:* `Tomes of Knowledge` (`3`) — standard narrative inventory item, no creation-time prompt.
+- **Non-Shop Rucksack Items — `custom-item`:**
+  - The catalog contains one generic entry, `custom-item` (`category: 'custom'`, `purchasable: false`), for items that exist in rucksacks but not in any shop table: `Rowboat`, `Jar of Fireflies`, `A Good Shovel`, `Face Scarf`, `Ammo Pouch`.
+  - Manifests grant these as `{ kind: 'item', catalogItemId: 'custom-item', quantity: 1, customName: '<item name>' }`; `customName` is **required** whenever `catalogItemId` is `custom-item`, since it is the only name the item has.
+  - `purchasable: false` items never appear in the shop and are never rolled against scarcity.
+- **Rations & Ammunition:**
+  - **Rations** are tracked exclusively via the character's first-class `rations` counter (§1), never as `inventory` rows. Rucksacks grant them with a `{ kind: 'rations', grantRations: n }` manifest entry, which increments `character.rations` by `n`.
+  - Future shop purchases of `dried-meal` (`Dried Meal`) will likewise increment `character.rations` directly instead of adding an inventory row.
+  - **Arrows** and **Powder Shot** are stackable ammunition catalog items (`stackable: true`). Granting or purchasing more adds to the `quantity` of the existing inventory row with the same `catalogItemId` rather than creating a new row.
 - **Equipment Catalog (`src/domain/data/equipment.ts`):**
-  - Covers General Equipment (35 items), Melee Weapons (9 items), Defensive Gear (5 items — `(Off-Hand Weapon)` is NOT a catalog item), and Ranged Weapons (12 items).
+  - Covers the rulebook's General Equipment, Melee Weapons, Defensive Gear, and Ranged Weapons tables, plus the single `custom-item` entry.
+  - **Deduplication:** Items printed in more than one rulebook table — `Prybar`, `Surgical Knife`, `Spear` — have exactly one canonical catalog ID each (e.g. `prybar`, `surgical-knife`, `spear`). Every manifest, shop listing, and inventory row references that one ID; per-table counts therefore sum to more than the catalog size.
   - Players can customize the display name (`customName`) of any weapon/gear item upon purchase or in inventory.
   - **Scarcity & Honor-System Shop:** Tiers: Plentiful (`98%`), Common (`80%`), Scarce (`60%`), Rare (`40%`), Very Rare (`20%`), Unheard of (`1%`). Purchasing rolls `d100` against `availabilityPercent`. If unavailable, display the failed roll alongside a **"Purchase Anyway (Guide Override)"** button.
 
