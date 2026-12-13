@@ -11,6 +11,7 @@ import { EquipmentStep } from './components/EquipmentStep'
 import { SkillsStep } from './components/SkillsStep'
 import { VitalsStep } from './components/VitalsStep'
 import { SAVE_LABELS, STAT_LABELS } from './components/labels'
+import { generateId } from './domain/id'
 import {
   type AttributeDraft,
   EMPTY_SAVES_DRAFT,
@@ -51,7 +52,7 @@ export default function App() {
     setCharacter((prev) =>
       prev
         ? setBaseAttributes(prev, baseStats, baseSaves)
-        : createCharacterFromBase({ id: crypto.randomUUID() }, baseStats, baseSaves),
+        : createCharacterFromBase({ id: generateId() }, baseStats, baseSaves),
     )
     setActiveStep(CLASS_STEP)
   }
