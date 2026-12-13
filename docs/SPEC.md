@@ -91,8 +91,8 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 
 ## 4. Flavor, Coin & Legacy Artifact Tables (0-Indexed: `0–9` / `0–99`)
 - **Cloak Color (`d10`, `0–9`):** Player may **Roll d10** or manually choose any of the 10 colors (`Black`, `Red`, `Orange`, `Yellow`, `Green`, `Blue`, `Purple`, `Grey`, `White`, `Brown`).
-- **Brooches (`d100`, `0–99`):** Player may **Roll d100** or manually pick/search from all 100 entries.
-- **Trinkets (`d100`, `0–99`):** Player may **Roll d100** or manually pick/search from all 100 entries.
+- **Brooches (`d100`, `0–99` — STRICTLY ROLL-ONLY):** Player must **Roll d100**; no manual selection allowed.
+- **Trinkets (`d100`, `0–99` — STRICTLY ROLL-ONLY):** Player must **Roll d100**; no manual selection allowed.
 - **Coin Stories (`d100`, `0–99` — STRICTLY ROLL-ONLY):**
   - No manual selection allowed.
   - Mechanical side effects:
