@@ -4,6 +4,7 @@
  * Pure TypeScript only: no React, MUI, or DOM imports (see CLAUDE.md).
  * Section references (§N) point to docs/SPEC.md.
  */
+import type { EquipmentId } from './data/equipment'
 
 // ---------------------------------------------------------------------------
 // Dice
@@ -149,57 +150,36 @@ export interface OwnedSkill {
 }
 
 // ---------------------------------------------------------------------------
-// §3 Equipment catalog & scarcity
+// §3 Equipment & inventory
+// (catalog types live in `data/equipment.ts`, rucksack manifests in `data/rucksacks.ts`)
 // ---------------------------------------------------------------------------
 
-export type ScarcityTier = 'plentiful' | 'common' | 'scarce' | 'rare' | 'veryRare' | 'unheardOf'
-
-export type EquipmentCategory = 'general' | 'melee' | 'defensive' | 'ranged'
-
-export type Handedness = 'oneHanded' | 'twoHanded'
-
-/** Stable catalog key, e.g. `"hand-weapon"`. Concrete IDs live in `data/equipment.ts`. */
-export type CatalogItemId = string
-
-export interface EquipmentItem {
-  id: CatalogItemId
-  name: string
-  category: EquipmentCategory
-  cost: number
-  scarcity: ScarcityTier
-  /** Flat Defense granted while equipped (Leather +1, Shield +2, Chain +3, Plate +5, Staff +1). */
-  defenseBonus?: number
-  /** Melee weapons only — drives off-hand and Great Weapon rules. */
-  handedness?: Handedness
-  /** True for Shield; blocks the off-hand weapon Defense bonus. */
-  isShield?: boolean
-  description?: string
-}
+/** Where an inventory row came from; rucksack rows are replaced when the rucksack changes. */
+export type InventorySource = 'rucksack' | 'purchase' | 'guide'
 
 /** A concrete item a character carries. Rations/waterskin are NOT stored here. */
 export interface InventoryItem {
   /** Unique per-character instance ID (allows duplicate catalog items). */
   instanceId: string
-  /** Undefined for freeform narrative items not in the catalog. */
-  catalogItemId?: CatalogItemId
+  /** Non-shop rucksack items use the `custom-item` sentinel plus a `customName`. */
+  catalogItemId: EquipmentId
+  /** Catalog name at grant time. */
   name: string
+  /** Player- or rucksack-given display name (e.g. "Short Sword" for a Hand Weapon). */
   customName?: string
+  /** Extra detail, e.g. "6 feet of light". */
+  notes?: string
   quantity: number
+  source: InventorySource
   equipped: boolean
-  /** Set when equipped as the off-hand one-handed melee weapon (+1 Defense). */
-  offHand?: boolean
 }
 
 export interface PurchaseAttempt {
-  itemId: CatalogItemId
+  itemId: EquipmentId
   roll: number
   availabilityPercent: number
   available: boolean
 }
-
-// ---------------------------------------------------------------------------
-// §3 Rucksacks
-// ---------------------------------------------------------------------------
 
 export type RucksackId =
   | 'Excavation'
@@ -211,33 +191,6 @@ export type RucksackId =
   | 'Excommunication'
   | 'Extermination'
   | 'Exhibition'
-
-export type RucksackGrant =
-  | {
-      kind: 'item'
-      catalogItemId: CatalogItemId
-      quantity: Quantity
-      customName?: string
-    }
-  | {
-      kind: 'rations'
-      grantRations: number
-    }
-  | {
-      kind: 'waterskin'
-      filled: boolean
-    }
-
-export interface RucksackEntry {
-  /** Text shown on the selection card. */
-  displayLabel: string
-  grant: RucksackGrant
-}
-
-export interface RucksackDefinition {
-  id: RucksackId
-  entries: readonly RucksackEntry[]
-}
 
 // ---------------------------------------------------------------------------
 // §2 Classes
@@ -393,6 +346,8 @@ export interface Character {
   rucksackId: RucksackId | null
   inventory: InventoryItem[]
   rations: number
+  /** Rations granted by the current rucksack, so changing rucksack can take them back. */
+  rucksackRations: number
   waterskin: Waterskin
   /** May be negative (Coin Story 99 → -99). */
   coin: number

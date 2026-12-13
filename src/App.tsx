@@ -7,6 +7,7 @@ import { AttributeRollStep } from './components/AttributeRollStep'
 import { AttributeSummary } from './components/AttributeSummary'
 import { ClassSelectStep } from './components/ClassSelectStep'
 import { ClassTraitsStep } from './components/ClassTraitsStep'
+import { EquipmentStep } from './components/EquipmentStep'
 import { SkillsStep } from './components/SkillsStep'
 import { VitalsStep } from './components/VitalsStep'
 import { SAVE_LABELS, STAT_LABELS } from './components/labels'
@@ -27,12 +28,13 @@ import {
   setBaseAttributes,
 } from './domain/creation'
 import { getClass } from './domain/data/classes'
+import { selectRucksack } from './domain/equipment'
 import { togglePurchasedSkill } from './domain/skillTree'
-import type { Character, ClassId, SaveKey, SkillId, StatKey } from './domain/types'
+import type { Character, ClassId, RucksackId, SaveKey, SkillId, StatKey } from './domain/types'
 import { APP_MAX_WIDTH_PX, TRACKER_MAX_WIDTH_PX } from './theme'
 
-const STEPS = ['Stats', 'Saves', 'Class', 'Traits', 'Health & Hope', 'Skills'] as const
-const [STATS_STEP, SAVES_STEP, CLASS_STEP, TRAITS_STEP, VITALS_STEP, SKILLS_STEP] = [0, 1, 2, 3, 4, 5]
+const STEPS = ['Stats', 'Saves', 'Class', 'Traits', 'Health & Hope', 'Skills', 'Equipment'] as const
+const [STATS_STEP, SAVES_STEP, CLASS_STEP, TRAITS_STEP, VITALS_STEP, SKILLS_STEP, EQUIPMENT_STEP] = [0, 1, 2, 3, 4, 5, 6]
 const DONE = STEPS.length
 
 export default function App() {
@@ -64,6 +66,12 @@ export default function App() {
 
   const toggleSkill = (skillId: SkillId) =>
     setCharacter((prev) => (prev ? togglePurchasedSkill(prev, skillId) : prev))
+
+  // Roll outside the updater so StrictMode's double-invoke cannot roll twice.
+  const chooseRucksack = (rucksackId: RucksackId) => {
+    if (!character) return
+    setCharacter(selectRucksack(character, rucksackId, Math.random))
+  }
 
   return (
     <Box component="main" sx={{ px: 2, py: 3, minHeight: '100dvh' }}>
@@ -146,13 +154,22 @@ export default function App() {
             character={character}
             onSelectChoice={selectChoice}
             onToggleSkill={toggleSkill}
-            onConfirm={() => setActiveStep(DONE)}
+            onConfirm={() => setActiveStep(EQUIPMENT_STEP)}
             onBack={() => setActiveStep(VITALS_STEP)}
           />
         )}
 
+        {activeStep === EQUIPMENT_STEP && character?.classId && (
+          <EquipmentStep
+            character={character}
+            onSelectRucksack={chooseRucksack}
+            onConfirm={() => character.rucksackId && setActiveStep(DONE)}
+            onBack={() => setActiveStep(SKILLS_STEP)}
+          />
+        )}
+
         {activeStep === DONE && character && (
-          <AttributeSummary character={character} onBack={() => setActiveStep(SKILLS_STEP)} />
+          <AttributeSummary character={character} onBack={() => setActiveStep(EQUIPMENT_STEP)} />
         )}
       </Box>
     </Box>
