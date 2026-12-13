@@ -187,3 +187,10 @@ export const RUCKSACKS: Readonly<Record<RucksackId, RucksackDefinition>> = {
 export function getRucksack(id: RucksackId): RucksackDefinition {
   return RUCKSACKS[id]
 }
+
+/** The manifest's display labels as one comma-delimited line, e.g. `"Toolbelt, Prybar, …"`. */
+export function formatRucksackManifest(id: RucksackId): string {
+  return getRucksack(id)
+    .manifest.map((line) => line.displayLabel)
+    .join(', ')
+}

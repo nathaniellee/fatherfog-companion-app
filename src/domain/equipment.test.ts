@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { applyClass, createCharacter } from './creation'
-import { clearRucksack, rerollRucksack, resolveQuantity, resolveRucksack, selectRucksack } from './equipment'
+import {
+  clearRucksack,
+  getTotalDefense,
+  inventoryItemLabel,
+  itemMechanics,
+  rerollRucksack,
+  resolveQuantity,
+  resolveRucksack,
+  selectRucksack,
+} from './equipment'
 import { constantRng, facesRng, seededRng } from './testing/rng'
 import type { Character, ClassId, InventoryItem } from './types'
 
@@ -178,11 +187,66 @@ describe('class switching with a rucksack', () => {
     expect(applyClass(worker, 'hunter')).toEqual(classed('hunter'))
   })
 
-  it('keeps the shared Exploration rucksack and its gear', () => {
+  it('drops even the shared Exploration rucksack with its gear and rations', () => {
     const worker = selectRucksack(classed('worker'), 'Exploration', fives)
-    const hunter = applyClass(worker, 'hunter')
-    expect(hunter.rucksackId).toBe('Exploration')
-    expect(hunter.inventory).toEqual(worker.inventory)
-    expect(hunter.rations).toBe(worker.rations)
+    expect(applyClass(worker, 'hunter')).toEqual(classed('hunter'))
+  })
+
+  it('keeps the rucksack when the current class is re-selected', () => {
+    const worker = selectRucksack(classed('worker'), 'Exploration', fives)
+    expect(applyClass(worker, 'worker')).toEqual(worker)
+  })
+})
+
+describe('itemMechanics', () => {
+  it('lists damage, Defense and special text from the catalog', () => {
+    expect(itemMechanics({ catalogItemId: 'great-weapon' })).toEqual([
+      'DMG WIL +10',
+      'Two-handed, heavy Weapon. Damage +10 on all successful hits.',
+    ])
+    expect(itemMechanics({ catalogItemId: 'shield' })).toEqual([
+      '+2 Defense',
+      'Held in off hand. Can be worn on back.',
+    ])
+    expect(itemMechanics({ catalogItemId: 'leather-armor' })).toEqual(['+1 Defense'])
+  })
+
+  it('drops special text that only restates the Defense bonus', () => {
+    expect(itemMechanics({ catalogItemId: 'staff' })).toEqual(['DMG WIL', '+1 Defense'])
+  })
+
+  it('is empty for plain gear', () => {
+    expect(itemMechanics({ catalogItemId: 'rope' })).toEqual([])
+    expect(itemMechanics({ catalogItemId: 'custom-item' })).toEqual([])
+  })
+})
+
+describe('getTotalDefense', () => {
+  it('is 0 with no defensive gear', () => {
+    expect(getTotalDefense([])).toBe(0)
+    expect(getTotalDefense(selectRucksack(classed('worker'), 'Exploration', fives).inventory)).toBe(0)
+  })
+
+  it("counts the Hunter's Extermination Leather Armor", () => {
+    expect(getTotalDefense(selectRucksack(classed('hunter'), 'Extermination', fives).inventory)).toBe(1)
+  })
+
+  it("counts the Stranger's Excommunication Staff", () => {
+    expect(getTotalDefense(selectRucksack(classed('stranger'), 'Excommunication', fives).inventory)).toBe(1)
+  })
+
+  it('sums every defense-granting item', () => {
+    const ids = ['leather-armor', 'shield', 'chain-armor', 'plate-armor', 'staff', 'rope'] as const
+    expect(getTotalDefense(ids.map((catalogItemId) => ({ catalogItemId })))).toBe(12)
+  })
+})
+
+describe('inventoryItemLabel', () => {
+  it('uses the custom name, else the catalog name, with a quantity above 1', () => {
+    expect(inventoryItemLabel({ catalogItemId: 'hand-weapon', customName: 'Short Sword', quantity: 1 })).toBe(
+      'Short Sword',
+    )
+    expect(inventoryItemLabel({ catalogItemId: 'arrows', quantity: 12 })).toBe('Arrows (12)')
+    expect(inventoryItemLabel({ catalogItemId: 'leather-armor', quantity: 1 })).toBe('Leather')
   })
 })

@@ -166,9 +166,9 @@ describe('class switching', () => {
     }
   })
 
-  it('keeps the shared Exploration rucksack across classes', () => {
+  it('clears the rucksack even when it is eligible for the new class', () => {
     const worker = { ...applyClass(newChar(), 'worker'), rucksackId: 'Exploration' as const }
-    expect(applyClass(worker, 'hunter').rucksackId).toBe('Exploration')
+    expect(applyClass(worker, 'hunter').rucksackId).toBeNull()
   })
 
   it('keeps Coin Story / Legacy Artifact skills and does not duplicate a fixed skill', () => {

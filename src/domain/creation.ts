@@ -205,9 +205,10 @@ function ownsSkill(skills: readonly OwnedSkill[], skillId: SkillId): boolean {
  * Selects a class.
  *
  * - Switching to a different class resets all class-tied state: fixed and chosen
- *   class skills, purchased skills (refunding spent Skill Points), and any
- *   rucksack not eligible for the new class, along with its items and rations
- *   (`Exploration` is kept).
+ *   class skills, purchased skills (refunding spent Skill Points), and the
+ *   rucksack with its items and rations. The rucksack is cleared even when it
+ *   is eligible for the new class (e.g. `Exploration`), so rolled quantities
+ *   never carry over silently.
  * - Re-selecting the current class only recomputes attributes, so a stray
  *   re-tap does not wipe the player's skill choices.
  *
@@ -225,12 +226,8 @@ export function applyClass(character: Character, classId: ClassId): Character {
     .filter((skillId) => !ownsSkill(retained, skillId))
     .map((skillId) => ({ skillId, source: 'class' }))
 
-  const keepsRucksack =
-    character.rucksackId !== null && cls.eligibleRucksacks.includes(character.rucksackId)
-  const withRucksack = keepsRucksack ? character : clearRucksack(character)
-
   return recomputeAttributes({
-    ...withRucksack,
+    ...clearRucksack(character),
     classId,
     skills: [...retained, ...fixed],
     skillPoints: cls.startingSkillPoints,

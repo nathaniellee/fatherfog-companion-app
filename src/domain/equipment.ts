@@ -124,3 +124,37 @@ function grantRucksack(character: Character, rucksackId: RucksackId, rng: Rng): 
     rucksackRations: rations,
   }
 }
+
+/**
+ * Short mechanical notes for an inventory row, from its catalog entry:
+ * weapon damage, Defense, and special rules text (in that order). A `special`
+ * that only restates the Defense bonus (e.g. Staff's "+1 Defense.") is dropped.
+ */
+export function itemMechanics(item: Pick<InventoryItem, 'catalogItemId'>): string[] {
+  const { damage, defense, special } = getEquipment(item.catalogItemId)
+  const defenseText = defense ? `+${defense} Defense` : undefined
+  const specialText = special?.trim()
+  return [
+    damage && `DMG ${damage}`,
+    defenseText,
+    specialText && specialText.replace(/\.$/, '') !== defenseText ? specialText : undefined,
+  ].filter((part): part is string => Boolean(part))
+}
+
+/**
+ * Total Defense from every defense-granting item in the inventory (armor,
+ * Shield, Staff), using each catalog entry's `defense`. Counted once per row:
+ * Defense comes from wearing or holding an item, not from carrying copies.
+ *
+ * There is no equip toggle yet (rucksack items arrive with `equipped: false`),
+ * so every carried item counts.
+ */
+export function getTotalDefense(inventory: readonly Pick<InventoryItem, 'catalogItemId'>[]): number {
+  return inventory.reduce((total, item) => total + (getEquipment(item.catalogItemId).defense ?? 0), 0)
+}
+
+/** Display label for an inventory row: its custom or catalog name, plus `(qty)` when more than one. */
+export function inventoryItemLabel(item: Pick<InventoryItem, 'catalogItemId' | 'customName' | 'quantity'>): string {
+  const name = item.customName ?? getEquipment(item.catalogItemId).name
+  return item.quantity > 1 ? `${name} (${item.quantity})` : name
+}
