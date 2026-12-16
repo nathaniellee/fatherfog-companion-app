@@ -73,8 +73,28 @@ const valueBoxSx = {
   border: 1,
   borderColor: 'divider',
   bgcolor: 'background.default',
+  // Shared value typography: every field (button or not) renders identically.
+  fontFamily: 'inherit',
+  fontSize: '1rem',
+  lineHeight: 1.5,
   fontWeight: 700,
+  color: 'text.primary',
 } as const
+
+interface FieldValueProps {
+  value: string | null
+}
+
+/** The value text; the `--` placeholder is muted the same way in every field. */
+function FieldValue({ value }: FieldValueProps) {
+  return value === null ? (
+    <Box component="span" sx={{ color: 'text.secondary' }}>
+      {EMPTY_VALUE}
+    </Box>
+  ) : (
+    <>{value}</>
+  )
+}
 
 interface FlavorFieldProps {
   /** The current result, or `null` to show {@link EMPTY_VALUE}. */
@@ -91,7 +111,6 @@ interface FlavorFieldProps {
 
 /** A flavor table field: value box (`--` until set) with a Roll button beside it. */
 function FlavorField({ value, canRoll, onRoll, onChoose, chooseLabel, children }: FlavorFieldProps) {
-  const text = value ?? EMPTY_VALUE
   return (
     <Stack spacing={0.75} aria-live="polite">
       <Stack direction="row" spacing={1.25} sx={{ alignItems: 'stretch' }}>
@@ -102,18 +121,18 @@ function FlavorField({ value, canRoll, onRoll, onChoose, chooseLabel, children }
             aria-haspopup="dialog"
             sx={{
               ...valueBoxSx,
-              font: 'inherit',
-              color: 'text.primary',
               cursor: 'pointer',
               transition: 'border-color 120ms, background-color 120ms',
               '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' },
               '&.Mui-focusVisible': { borderColor: 'primary.main', outline: 2, outlineColor: 'primary.main' },
             }}
           >
-            {text}
+            <FieldValue value={value} />
           </ButtonBase>
         ) : (
-          <Box sx={valueBoxSx}>{text}</Box>
+          <Box sx={valueBoxSx}>
+            <FieldValue value={value} />
+          </Box>
         )}
         {canRoll && (
           <Button variant="outlined" size="large" onClick={onRoll} sx={{ flexShrink: 0 }}>
