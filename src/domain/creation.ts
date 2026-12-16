@@ -3,12 +3,14 @@
  * Pure functions only — every function returns a new Character.
  */
 import { getClass } from './data/classes'
-import { diceRange, rollDice } from './dice'
-import { clearRucksack } from './equipment'
-import { removeOrphanedPurchases } from './skillTree'
+import { CLOAK_COLORS, getCoinStory, getLegacyArtifact } from './data/flavor'
+import { diceRange, rollDice, rollIndex } from './dice'
+import { clearRucksack, getTotalDefense } from './equipment'
+import { SKILL_COST, removeOrphanedPurchases, trimOverspentPurchases } from './skillTree'
 import {
   CHARACTER_SCHEMA_VERSION,
   type Character,
+  type CloakColor,
   type ClassId,
   type DiceExpression,
   type OwnedSkill,
@@ -33,8 +35,8 @@ export const MIN_ATTRIBUTE_VALUE = 1
 export const STAT_KEYS: readonly StatKey[] = ['strength', 'intellect', 'will']
 export const SAVE_KEYS: readonly SaveKey[] = ['body', 'mind', 'spirit']
 
-/** Skill sources owned by the class; cleared whenever the class changes. */
-const CLASS_TIED_SOURCES: ReadonlySet<SkillSource> = new Set(['class', 'classChoice', 'purchase'])
+/** Skill sources re-derived from `coinStoryIndex` / `legacyArtifact` on every reconcile. */
+const FLAVOR_SOURCES: ReadonlySet<SkillSource> = new Set(['coinStory', 'legacyArtifact'])
 
 // ---------------------------------------------------------------------------
 // Rolling
@@ -212,8 +214,11 @@ function ownsSkill(skills: readonly OwnedSkill[], skillId: SkillId): boolean {
  * - Re-selecting the current class only recomputes attributes, so a stray
  *   re-tap does not wipe the player's skill choices.
  *
+ * Flavor effects are then reconciled against the new class (see
+ * {@link reconcileFlavorEffects}): a Coin Story skill the new class grants
+ * natively becomes a +5 Skill Point credit, and vice versa.
+ *
  * Both paths are idempotent: applying the same class twice equals applying it once.
- * Skills from Coin Stories and Legacy Artifacts are never removed.
  */
 export function applyClass(character: Character, classId: ClassId): Character {
   if (character.classId === classId) {
@@ -221,17 +226,16 @@ export function applyClass(character: Character, classId: ClassId): Character {
   }
 
   const cls = getClass(classId)
-  const retained = character.skills.filter((s) => !CLASS_TIED_SOURCES.has(s.source))
-  const fixed: OwnedSkill[] = cls.fixedSkills
-    .filter((skillId) => !ownsSkill(retained, skillId))
-    .map((skillId) => ({ skillId, source: 'class' }))
+  const fixed: OwnedSkill[] = cls.fixedSkills.map((skillId) => ({ skillId, source: 'class' }))
 
-  return recomputeAttributes({
-    ...clearRucksack(character),
-    classId,
-    skills: [...retained, ...fixed],
-    skillPoints: cls.startingSkillPoints,
-  })
+  return reconcileFlavorEffects(
+    recomputeAttributes({
+      ...clearRucksack(character),
+      classId,
+      skills: fixed,
+      skillPoints: cls.startingSkillPoints,
+    }),
+  )
 }
 
 /**
@@ -242,8 +246,11 @@ export function applyClass(character: Character, classId: ClassId): Character {
  * - Switching away from a previous choice cascade-removes any purchased skills
  *   that relied on it as their only prerequisite, refunding them too.
  *
- * Throws on an invalid slot/option or if the skill is already owned from a
- * non-purchase source (e.g. a Coin Story).
+ * - Choosing a skill a Coin Story granted turns that grant into a +5 Skill
+ *   Point credit; switching away restores the grant (see {@link reconcileFlavorEffects}).
+ *
+ * Throws on an invalid slot/option or if the skill is already owned from
+ * another class slot.
  */
 export function selectClassSkillChoice(
   character: Character,
@@ -266,12 +273,212 @@ export function selectClassSkillChoice(
       !(s.source === 'classChoice' && slot.options.includes(s.skillId)) &&
       !(s.source === 'purchase' && s.skillId === skillId && s.customLabel === undefined),
   )
-  if (ownsSkill(withoutSlot, skillId)) {
+  if (ownsSkill(withoutSlot.filter((s) => !FLAVOR_SOURCES.has(s.source)), skillId)) {
     throw new Error(`${skillId} is already owned`)
   }
 
-  return removeOrphanedPurchases({
+  return reconcileFlavorEffects({
     ...character,
     skills: [...withoutSlot, { skillId, source: 'classChoice' }],
   })
+}
+
+// ---------------------------------------------------------------------------
+// §4 Flavor, Coin & Legacy Artifacts
+// ---------------------------------------------------------------------------
+
+/** Mechanical totals derived from the current Coin Story and Legacy Artifact. */
+export interface FlavorEffects {
+  /** Coin Story `1` (+5) or a Duplicate Skill Credit (+5). */
+  skillPointBonus: number
+  /** Coin Story skill the class already grants natively, credited as +5 SP instead. */
+  duplicateCreditSkill: SkillId | null
+  maxHopeDelta: number
+  defenseBonus: number
+  /** Coin column of the Coin Story (`0` before one is rolled). */
+  startingCoin: number
+}
+
+interface ResolvedFlavor {
+  effects: FlavorEffects
+  /** Skills to grant with a flavor source (never ones the class grants natively). */
+  grants: OwnedSkill[]
+}
+
+function ownsNatively(character: Character, skillId: SkillId): boolean {
+  return character.skills.some(
+    (s) =>
+      s.skillId === skillId &&
+      s.customLabel === undefined &&
+      (s.source === 'class' || s.source === 'classChoice'),
+  )
+}
+
+function resolveFlavor(character: Character): ResolvedFlavor {
+  const effects: FlavorEffects = {
+    skillPointBonus: 0,
+    duplicateCreditSkill: null,
+    maxHopeDelta: 0,
+    defenseBonus: 0,
+    startingCoin: 0,
+  }
+  const grants: OwnedSkill[] = []
+
+  if (character.coinStoryIndex !== null) {
+    const story = getCoinStory(character.coinStoryIndex)
+    effects.startingCoin = story.coin
+    const { effect } = story
+    if (effect.kind === 'skillPoints') effects.skillPointBonus += effect.amount
+    if (effect.kind === 'maxHope') effects.maxHopeDelta += effect.delta
+    if (effect.kind === 'grantSkill') {
+      if (ownsNatively(character, effect.skillId)) {
+        effects.skillPointBonus += SKILL_COST
+        effects.duplicateCreditSkill = effect.skillId
+      } else {
+        grants.push({ skillId: effect.skillId, source: 'coinStory' })
+      }
+    }
+  }
+
+  if (character.legacyArtifact) {
+    const { effect } = getLegacyArtifact(character.legacyArtifact.index)
+    if (effect.kind === 'defense') effects.defenseBonus += effect.amount
+    if (effect.kind === 'maxHope') effects.maxHopeDelta += effect.delta
+    if (effect.kind === 'grantSkill' && !ownsNatively(character, effect.skillId)) {
+      grants.push({ skillId: effect.skillId, source: 'legacyArtifact' })
+    }
+  }
+
+  return { effects, grants }
+}
+
+export function flavorEffects(character: Character): FlavorEffects {
+  return resolveFlavor(character).effects
+}
+
+/**
+ * Re-derives everything the Coin Story and Legacy Artifact grant, from scratch:
+ *
+ * 1. Reverts all `'coinStory'` / `'legacyArtifact'` skills, bonus Skill Points,
+ *    the `maxHope` override, and the starting coin.
+ * 2. Applies the current results: flavor skills (replacing a matching purchase,
+ *    or a +5 SP Duplicate Skill Credit when the class grants the skill natively),
+ *    `skillPoints = class start + bonus`, Hope (full) and starting coin.
+ * 3. Refunds purchases that lost their prerequisite or no longer fit the budget.
+ *
+ * Idempotent: reconciling twice equals reconciling once.
+ */
+export function reconcileFlavorEffects(character: Character): Character {
+  const { effects, grants } = resolveFlavor(character)
+  const grantIds = new Set(grants.map((g) => g.skillId))
+  const kept = character.skills.filter(
+    (s) =>
+      !FLAVOR_SOURCES.has(s.source) &&
+      !(s.source === 'purchase' && s.customLabel === undefined && grantIds.has(s.skillId)),
+  )
+  const classPoints = character.classId ? getClass(character.classId).startingSkillPoints : 0
+  const maxHope = STARTING_MAX_HOPE + effects.maxHopeDelta
+
+  return trimOverspentPurchases(
+    removeOrphanedPurchases({
+      ...character,
+      skills: [...kept, ...grants],
+      skillPoints: classPoints + effects.skillPointBonus,
+      hope: { max: maxHope, current: maxHope },
+      coin: effects.startingCoin,
+    }),
+  )
+}
+
+/** Picks a cloak color by hand (allowed for cloaks only). */
+export function selectCloakColor(character: Character, cloakColor: CloakColor): Character {
+  return { ...character, cloakColor }
+}
+
+/** Rolls d10 (`0–9`) on the Cloak Colors table. */
+export function rollCloakColor(character: Character, rng: Rng = Math.random): Character {
+  return selectCloakColor(character, CLOAK_COLORS[rollIndex(CLOAK_COLORS.length, rng)].title)
+}
+
+/**
+ * Rolls d100 (`0–99`) on the Brooches table. Roll-only and roll-once: there is
+ * no manual pick, and once rolled the character keeps it (later calls are no-ops).
+ */
+export function rollBrooch(character: Character, rng: Rng = Math.random): Character {
+  if (character.broochIndex !== null) return character
+  return { ...character, broochIndex: rollIndex(100, rng) }
+}
+
+/** Rolls d100 (`0–99`) on the Trinkets table. Roll-only and roll-once, like {@link rollBrooch}. */
+export function rollTrinket(character: Character, rng: Rng = Math.random): Character {
+  if (character.trinketIndex !== null) return character
+  return { ...character, trinketIndex: rollIndex(100, rng) }
+}
+
+/**
+ * Applies a Coin Story result, reverting the previous one first.
+ * Not used by the creation wizard (which only rolls, once); kept for tests and
+ * a future edit tool.
+ */
+export function applyCoinStory(character: Character, index: number): Character {
+  getCoinStory(index)
+  return reconcileFlavorEffects({ ...character, coinStoryIndex: index })
+}
+
+/**
+ * Rolls d100 (`0–99`) on the Coin Stories table and applies it. A Common skill
+ * the class already grants is kept as a +5 Skill Point credit (no re-roll).
+ * Roll-once: a character that already has a Coin Story is returned unchanged.
+ */
+export function rollCoinStory(character: Character, rng: Rng = Math.random): Character {
+  if (character.coinStoryIndex !== null) return character
+  return applyCoinStory(character, rollIndex(100, rng))
+}
+
+/**
+ * Applies a Legacy Artifact result (masked and secret), reverting any previous one.
+ * Not used by the creation wizard (which only rolls, once); kept for tests and
+ * a future edit tool.
+ */
+export function applyLegacyArtifact(character: Character, index: number): Character {
+  getLegacyArtifact(index)
+  return reconcileFlavorEffects({
+    ...character,
+    legacyArtifact: { index, isSecret: true, revealed: false },
+  })
+}
+
+/**
+ * Opt-in: rolls d100 (`0–99`) on the Legacy Artifacts table.
+ * Roll-once: a character that already has an artifact is returned unchanged.
+ */
+export function rollLegacyArtifact(character: Character, rng: Rng = Math.random): Character {
+  if (character.legacyArtifact !== null) return character
+  return applyLegacyArtifact(character, rollIndex(100, rng))
+}
+
+/** Removes the Legacy Artifact and everything it granted. Not offered in the creation wizard. */
+export function removeLegacyArtifact(character: Character): Character {
+  return reconcileFlavorEffects({ ...character, legacyArtifact: null })
+}
+
+/** Toggles the "Tap to Reveal (Secret)" mask. No-op without an artifact. */
+export function setLegacyArtifactRevealed(character: Character, revealed: boolean): Character {
+  if (!character.legacyArtifact) return character
+  return { ...character, legacyArtifact: { ...character.legacyArtifact, revealed } }
+}
+
+/** True once cloak, brooch, trinket and Coin Story are all set (the artifact is optional). */
+export function flavorComplete(character: Character): boolean {
+  return (
+    character.cloakColor !== null &&
+    character.broochIndex !== null &&
+    character.trinketIndex !== null &&
+    character.coinStoryIndex !== null
+  )
+}
+
+/** Total Defense: equipped gear plus Legacy Artifact (Lion Cape / Aegis Armor). */
+export function deriveDefense(character: Character): number {
+  return getTotalDefense(character.inventory) + flavorEffects(character).defenseBonus
 }

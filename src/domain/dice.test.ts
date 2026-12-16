@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diceRange, formatDice, rollDice, rollDiceFaces, rollDie } from './dice'
+import { diceRange, formatDice, rollDice, rollDiceFaces, rollDie, rollIndex } from './dice'
 import { constantRng, facesRng, seededRng } from './testing/rng'
 
 describe('rollDie', () => {
@@ -66,5 +66,27 @@ describe('diceRange / formatDice', () => {
     expect(diceRange({ count: 6, sides: 10 })).toEqual({ min: 6, max: 60 })
     expect(diceRange({ count: 5, sides: 10 })).toEqual({ min: 5, max: 50 })
     expect(formatDice({ count: 6, sides: 10 })).toBe('6d10')
+  })
+})
+
+describe('rollIndex', () => {
+  it('maps the RNG range onto indices 0..sides-1', () => {
+    expect(rollIndex(10, constantRng(0))).toBe(0)
+    expect(rollIndex(10, constantRng(0.999999))).toBe(9)
+    expect(rollIndex(100, constantRng(0))).toBe(0)
+    expect(rollIndex(100, constantRng(0.999999))).toBe(99)
+    expect(rollIndex(100, constantRng(1))).toBe(99)
+  })
+
+  it.each([10, 100])('stays within 0..%i-1 and hits every index over seeded rolls', (sides) => {
+    const rng = seededRng(7)
+    const seen = new Set<number>()
+    for (let i = 0; i < sides * 200; i++) {
+      const index = rollIndex(sides, rng)
+      expect(index).toBeGreaterThanOrEqual(0)
+      expect(index).toBeLessThanOrEqual(sides - 1)
+      seen.add(index)
+    }
+    expect(seen.size).toBe(sides)
   })
 })

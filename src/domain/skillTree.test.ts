@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyClass, createCharacterFromBase, selectClassSkillChoice } from './creation'
+import { applyClass, applyCoinStory, createCharacterFromBase, selectClassSkillChoice } from './creation'
 import { classSkillPackage } from './data/skills'
 import {
   SKILL_COST,
@@ -227,9 +227,10 @@ describe('binary class skill choices', () => {
 
   it('cascades across ranks when a choice switch orphans a chain', () => {
     let c = selectClassSkillChoice(charOf('philosopher'), 0, 'Basic Care')
-    c = { ...buy({ ...c, skillPoints: 10 }, 'Anatomy', 'Surgery') }
+    // Coin Story 1 (+5) lifts the Philosopher's 7 SP to 12, enough for both.
+    c = buy(applyCoinStory(c, 1), 'Anatomy', 'Surgery')
     const switched = selectClassSkillChoice(c, 0, 'Alchemy')
     expect(purchasedIds(switched)).toEqual([])
-    expect(availableSkillPoints(switched)).toBe(10)
+    expect(availableSkillPoints(switched)).toBe(12)
   })
 })

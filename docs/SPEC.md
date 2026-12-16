@@ -1,5 +1,21 @@
 # Fatherfog 0e — Domain & Application Specification
 
+## 0. Character Creation Order of Operations
+The creation wizard resolves these steps strictly in order:
+
+1. **Stats & Saves**
+2. **Class** (including a review of its Class Traits)
+3. **Vitals** (Health & Hope)
+4. **Equipment & Rucksack**
+5. **Flavor, Coin & Legacy Artifacts**
+6. **Skills**
+7. **Summary**
+
+- **Class before Vitals:** `maxHealth` is the final Strength *after* class modifiers (§1), so Vitals can only be shown once a class is chosen.
+- **Order dependency:** Step 5 must resolve before Step 6. Coin Story `+5` Skill Points (`1`), Coin Story Common skills (`2–10`), and Legacy Artifact `31. Gran Gran's Grimoire` (`Cooking`) are applied before skill purchasing, so the Skill Point pool is accurate and granted skills cannot be bought a second time.
+
+---
+
 ## 1. Core Attributes & Derived State
 - **Stats (3):** `strength`, `intellect`, `will` — each rolled `6d10` (`6–60` base) before class modifiers.
 - **Saves (3):** `body`, `mind`, `spirit` — each rolled `5d10` (`5–50` base) before class modifiers.
@@ -91,19 +107,29 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 
 ## 4. Flavor, Coin & Legacy Artifact Tables (0-Indexed: `0–9` / `0–99`)
 - **Cloak Color (`d10`, `0–9`):** Player may **Roll d10** or manually choose any of the 10 colors (`Black`, `Red`, `Orange`, `Yellow`, `Green`, `Blue`, `Purple`, `Grey`, `White`, `Brown`).
-- **Brooches (`d100`, `0–99`):** Player may **Roll d100** or manually pick/search from all 100 entries.
-- **Trinkets (`d100`, `0–99`):** Player may **Roll d100** or manually pick/search from all 100 entries.
+  - **UI:** Like Brooch, Trinket, and Coin Story, the field shows a `Cloak` header over a value box (`--` until set, then the color name with no roll number) beside a **Roll** button. Unlike them, the value box is a button: tapping it opens a `Cloak` dialog with a radio list of the 10 colors (current color pre-selected). Picking a color applies it and closes the dialog; **Close** dismisses it unchanged. Roll stays available after a cloak is set.
+  - Brooch, Trinket, and Coin Story value boxes are display-only; their Roll button disappears once rolled (Roll-Once Rule).
+- **Roll-Once Rule:** Brooches, Trinkets, Coin Stories, and Legacy Artifacts are rolled **once** during creation. There is no re-roll, and a Legacy Artifact cannot be removed and rolled again; the character keeps whatever is first rolled. (Cloak Color may still be changed, since it can be chosen by hand.) A later edit tool may change these results, subject to the idempotent cleanup below.
+- **Brooches (`d100`, `0–99` — STRICTLY ROLL-ONLY):** Player must **Roll d100**; no manual selection allowed.
+- **Trinkets (`d100`, `0–99` — STRICTLY ROLL-ONLY):** Player must **Roll d100**; no manual selection allowed.
 - **Coin Stories (`d100`, `0–99` — STRICTLY ROLL-ONLY):**
-  - No manual selection allowed.
+  - No manual selection allowed. Every row sets starting `coin` to its `Coin` column (e.g. `0` → `100`, `69` → `99`, `99` → `-99`).
   - Mechanical side effects:
     - `1` (`1c`): `+5` Skill Points.
-    - `2–10`: Grants a specific Common skill (`Hiding`, `Literacy`, `Alchemy`, `Fishing`, `Animals`, `Performance`, `Fighting`, `Art`, `Tinkering`). **Duplicate Guard:** If the character already owns the granted skill, `rollCoinStory` silently re-rolls until a non-duplicate result is obtained.
+    - `2–10`: Grants a specific Common skill (`Hiding`, `Literacy`, `Alchemy`, `Fishing`, `Animals`, `Performance`, `Fighting`, `Art`, `Tinkering`) with source `'coinStory'`.
     - `69` (`99c`): `-5` `maxHope` (sets `maxHope` and `currentHope` to `95`).
     - `99` (`-99c`): Sets starting `coin` to `-99`.
+  - **Duplicate Skill Credit (`2–10`):** If the class already grants the rolled skill natively (fixed or chosen, e.g. `Tinkering` on The Worker or `Literacy` on The Philosopher), keep the rolled Coin Story and award **`+5` Skill Points** as credit (the flat cost of one skill) instead of the skill. If the skill was *purchased*, the purchase is replaced by the `'coinStory'` grant (refunding its 5 points). The Coin Story is never re-rolled.
+  - **Idempotent Change Handling:** Re-rolls are not offered during creation, but any change to a Coin Story or Legacy Artifact (e.g. a future edit tool) first reverts everything the previous result granted: any `'coinStory'` / `'legacyArtifact'` skill, bonus Skill Points (`+5` from `1` or from a Duplicate Skill Credit), `maxHope` override, and starting `coin` override. Only then is the new result applied. Applying the same result twice leaves the character identical to applying it once. If the new Skill Point total no longer covers the purchased skills, the most recent purchases are refunded until it does.
+  - **Idempotent Class Handling:** Switching classes (or class skill choices) after rolling a Coin Story `2–10` reconciles the overlap:
+    - If the new class grants that skill natively, the `'coinStory'` skill entry is removed and the `+5` Skill Points credit is granted.
+    - If the new class does *not* grant that skill, the `+5` credit is revoked and the skill is granted with source `'coinStory'`.
 - **Legacy Artifacts (`d100`, `0–99` — Opt-In & Secret):**
   - Not rolled automatically for every character; surfaced via an opt-in **"Eligible for Starting Legacy Artifact (First Character / Guide Grant)"** action.
   - Masked behind a **"Tap to Reveal (Secret)"** toggle on the sheet to prevent table shoulder-surfing, and flagged `isSecret: true` for future communal views.
-  - Mechanical hooks: `31. Gran Gran's Grimoire` grants `Cooking`; `40. Lion Cape` (`+5 Defense`); `55. The Dangling Shortsword of Damocles` (`-10 maxHope`); `84. Aegis Armor` (`+5 Defense`).
+  - Rolled once with `d100` (`0–99`); not re-rollable or removable during creation (see the Roll-Once Rule).
+  - Only the four hooks below are applied mechanically. Other artifacts whose effects happen during play (e.g. `18. Sage Tick`, `37. Shimmering Boots`, `63. Mirror Shard Spectacles`) keep those effects as descriptive text only.
+  - Mechanical hooks: `31. Gran Gran's Grimoire` grants `Cooking` (source `'legacyArtifact'`, locked in the Skills step); `40. Lion Cape` (`+5 Defense`); `55. The Dangling Shortsword of Damocles` (`-10 maxHope`); `84. Aegis Armor` (`+5 Defense`).
 
 ---
 

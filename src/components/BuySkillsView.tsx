@@ -51,7 +51,7 @@ function SkillRow({ skill, checked, disabled, onToggle, onShowDescription }: Ski
           <Checkbox
             checked={checked}
             onChange={() => {
-              if (!consumeLongPress()) onToggle()
+              if (!consumeLongPress() && !disabled) onToggle()
             }}
             slotProps={{ input: { 'aria-describedby': descriptionId } }}
           />

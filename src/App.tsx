@@ -8,6 +8,7 @@ import { AttributeSummary } from './components/AttributeSummary'
 import { ClassSelectStep } from './components/ClassSelectStep'
 import { ClassTraitsStep } from './components/ClassTraitsStep'
 import { EquipmentStep } from './components/EquipmentStep'
+import { FlavorStep } from './components/FlavorStep'
 import { SkillsStep } from './components/SkillsStep'
 import { VitalsStep } from './components/VitalsStep'
 import { SAVE_LABELS, STAT_LABELS } from './components/labels'
@@ -25,17 +26,26 @@ import {
   createCharacterFromBase,
   rollBaseSaves,
   rollBaseStats,
+  rollBrooch,
+  rollCloakColor,
+  rollCoinStory,
+  rollTrinket,
   selectClassSkillChoice,
+  selectCloakColor,
   setBaseAttributes,
 } from './domain/creation'
 import { getClass } from './domain/data/classes'
 import { selectRucksack } from './domain/equipment'
 import { togglePurchasedSkill } from './domain/skillTree'
-import type { Character, ClassId, RucksackId, SaveKey, SkillId, StatKey } from './domain/types'
+import type { Character, ClassId, CloakColor, Rng, RucksackId, SaveKey, SkillId, StatKey } from './domain/types'
 import { APP_MAX_WIDTH_PX, TRACKER_MAX_WIDTH_PX } from './theme'
 
-const STEPS = ['Stats', 'Saves', 'Class', 'Traits', 'Health & Hope', 'Skills', 'Equipment'] as const
-const [STATS_STEP, SAVES_STEP, CLASS_STEP, TRAITS_STEP, VITALS_STEP, SKILLS_STEP, EQUIPMENT_STEP] = [0, 1, 2, 3, 4, 5, 6]
+// Flavor resolves before Skills so Coin Story / Legacy Artifact grants and bonus
+// Skill Points are in place before any purchase (docs/SPEC.md §0).
+const STEPS = ['Stats', 'Saves', 'Class', 'Traits', 'Health & Hope', 'Equipment', 'Flavor', 'Skills'] as const
+const [STATS_STEP, SAVES_STEP, CLASS_STEP, TRAITS_STEP, VITALS_STEP, EQUIPMENT_STEP, FLAVOR_STEP, SKILLS_STEP] = [
+  0, 1, 2, 3, 4, 5, 6, 7,
+]
 const DONE = STEPS.length
 
 export default function App() {
@@ -73,6 +83,14 @@ export default function App() {
     if (!character) return
     setCharacter(selectRucksack(character, rucksackId, Math.random))
   }
+
+  /** Applies a roll to the current character (again outside the updater). */
+  const roll = (fn: (c: Character, rng: Rng) => Character) => {
+    if (!character) return
+    setCharacter(fn(character, Math.random))
+  }
+
+  const update = (fn: (c: Character) => Character) => setCharacter((prev) => (prev ? fn(prev) : prev))
 
   return (
     <Box component="main" sx={{ px: 2, py: 3, minHeight: '100dvh' }}>
@@ -145,8 +163,30 @@ export default function App() {
           <VitalsStep
             health={character.health}
             hope={character.hope}
-            onConfirm={() => setActiveStep(SKILLS_STEP)}
+            onConfirm={() => setActiveStep(EQUIPMENT_STEP)}
             onBack={() => setActiveStep(TRAITS_STEP)}
+          />
+        )}
+
+        {activeStep === EQUIPMENT_STEP && character?.classId && (
+          <EquipmentStep
+            character={character}
+            onSelectRucksack={chooseRucksack}
+            onConfirm={() => character.rucksackId && setActiveStep(FLAVOR_STEP)}
+            onBack={() => setActiveStep(VITALS_STEP)}
+          />
+        )}
+
+        {activeStep === FLAVOR_STEP && character?.classId && (
+          <FlavorStep
+            character={character}
+            onSelectCloak={(color: CloakColor) => update((c) => selectCloakColor(c, color))}
+            onRollCloak={() => roll(rollCloakColor)}
+            onRollBrooch={() => roll(rollBrooch)}
+            onRollTrinket={() => roll(rollTrinket)}
+            onRollCoinStory={() => roll(rollCoinStory)}
+            onConfirm={() => setActiveStep(SKILLS_STEP)}
+            onBack={() => setActiveStep(EQUIPMENT_STEP)}
           />
         )}
 
@@ -155,22 +195,13 @@ export default function App() {
             character={character}
             onSelectChoice={selectChoice}
             onToggleSkill={toggleSkill}
-            onConfirm={() => setActiveStep(EQUIPMENT_STEP)}
-            onBack={() => setActiveStep(VITALS_STEP)}
-          />
-        )}
-
-        {activeStep === EQUIPMENT_STEP && character?.classId && (
-          <EquipmentStep
-            character={character}
-            onSelectRucksack={chooseRucksack}
-            onConfirm={() => character.rucksackId && setActiveStep(DONE)}
-            onBack={() => setActiveStep(SKILLS_STEP)}
+            onConfirm={() => setActiveStep(DONE)}
+            onBack={() => setActiveStep(FLAVOR_STEP)}
           />
         )}
 
         {activeStep === DONE && character && (
-          <AttributeSummary character={character} onBack={() => setActiveStep(EQUIPMENT_STEP)} />
+          <AttributeSummary character={character} onBack={() => setActiveStep(SKILLS_STEP)} />
         )}
       </Box>
     </Box>
