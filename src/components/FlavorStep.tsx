@@ -1,6 +1,11 @@
-import { type ReactNode, useId } from 'react'
+import { type ReactNode, useId, useState } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import ButtonBase from '@mui/material/ButtonBase'
+import Dialog from '@mui/material/Dialog'
+import DialogActions from '@mui/material/DialogActions'
+import DialogContent from '@mui/material/DialogContent'
+import DialogTitle from '@mui/material/DialogTitle'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import Paper from '@mui/material/Paper'
 import Radio from '@mui/material/Radio'
@@ -16,6 +21,7 @@ import {
   getTrinket,
 } from '../domain/data/flavor'
 import type { Character, CloakColor, CoinStoryEntry } from '../domain/types'
+import { MIN_TOUCH_TARGET_PX } from '../theme'
 import { formatSigned } from './labels'
 
 interface FlavorStepProps {
@@ -51,28 +57,125 @@ function FlavorSection({ title, children }: FlavorSectionProps) {
   )
 }
 
-interface RolledResultProps {
-  rolled: boolean
-  title: string | null
+const EMPTY_VALUE = '--'
+
+const valueBoxSx = {
+  flex: 1,
+  minWidth: 0,
+  minHeight: MIN_TOUCH_TARGET_PX,
+  px: 1.5,
+  py: 1,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'flex-start',
+  textAlign: 'left',
+  borderRadius: 2,
+  border: 1,
+  borderColor: 'divider',
+  bgcolor: 'background.default',
+  fontWeight: 700,
+} as const
+
+interface FlavorFieldProps {
+  /** The current result, or `null` to show {@link EMPTY_VALUE}. */
+  value: string | null
+  /** Whether the Roll button is offered (roll-once fields hide it after rolling). */
+  canRoll: boolean
   onRoll: () => void
+  /** When set, the value box is a button (manual choice — Cloak only). */
+  onChoose?: () => void
+  /** Accessible name of the value box when it is a button. */
+  chooseLabel?: string
   children?: ReactNode
 }
 
-/** A roll-once table result: a Roll button until rolled, then the result only. */
-function RolledResult({ rolled, title, onRoll, children }: RolledResultProps) {
+/** A flavor table field: value box (`--` until set) with a Roll button beside it. */
+function FlavorField({ value, canRoll, onRoll, onChoose, chooseLabel, children }: FlavorFieldProps) {
+  const text = value ?? EMPTY_VALUE
   return (
-    <Box aria-live="polite">
-      {rolled ? (
-        <Stack spacing={0.5}>
-          <Typography sx={{ fontWeight: 700 }}>{title}</Typography>
-          {children}
-        </Stack>
-      ) : (
-        <Button variant="outlined" size="large" fullWidth onClick={onRoll}>
-          Roll
+    <Stack spacing={0.75} aria-live="polite">
+      <Stack direction="row" spacing={1.25} sx={{ alignItems: 'stretch' }}>
+        {onChoose ? (
+          <ButtonBase
+            onClick={onChoose}
+            aria-label={chooseLabel}
+            aria-haspopup="dialog"
+            sx={{
+              ...valueBoxSx,
+              font: 'inherit',
+              color: 'text.primary',
+              cursor: 'pointer',
+              transition: 'border-color 120ms, background-color 120ms',
+              '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' },
+              '&.Mui-focusVisible': { borderColor: 'primary.main', outline: 2, outlineColor: 'primary.main' },
+            }}
+          >
+            {text}
+          </ButtonBase>
+        ) : (
+          <Box sx={valueBoxSx}>{text}</Box>
+        )}
+        {canRoll && (
+          <Button variant="outlined" size="large" onClick={onRoll} sx={{ flexShrink: 0 }}>
+            Roll
+          </Button>
+        )}
+      </Stack>
+      {children}
+    </Stack>
+  )
+}
+
+interface CloakDialogProps {
+  open: boolean
+  value: CloakColor | null
+  onSelect: (color: CloakColor) => void
+  onClose: () => void
+}
+
+/** Manual cloak color choice: picking a color applies it and closes the dialog. */
+function CloakDialog({ open, value, onSelect, onClose }: CloakDialogProps) {
+  const titleId = useId()
+  const name = useId()
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="xs"
+      fullWidth
+      aria-labelledby={titleId}
+      slotProps={{ paper: { sx: { m: 2, border: 1, borderColor: 'divider', backgroundImage: 'none' } } }}
+    >
+      <DialogTitle id={titleId} sx={{ fontWeight: 700 }}>
+        Cloak
+      </DialogTitle>
+      <DialogContent dividers>
+        <RadioGroup
+          aria-labelledby={titleId}
+          name={name}
+          value={value ?? ''}
+          onChange={(_, color) => {
+            onSelect(color as CloakColor)
+            onClose()
+          }}
+        >
+          {CLOAK_COLORS.map(({ title }) => (
+            <FormControlLabel
+              key={title}
+              value={title}
+              control={<Radio />}
+              label={title}
+              sx={{ m: 0, '& .MuiFormControlLabel-label': { fontWeight: 600 } }}
+            />
+          ))}
+        </RadioGroup>
+      </DialogContent>
+      <DialogActions>
+        <Button size="large" onClick={onClose}>
+          Close
         </Button>
-      )}
-    </Box>
+      </DialogActions>
+    </Dialog>
   )
 }
 
@@ -107,7 +210,7 @@ export function FlavorStep({
   onConfirm,
   onBack,
 }: FlavorStepProps) {
-  const cloakName = useId()
+  const [cloakDialogOpen, setCloakDialogOpen] = useState(false)
   const story = character.coinStoryIndex === null ? null : getCoinStory(character.coinStoryIndex)
   const storyEffect = story && coinStoryEffectText(character, story)
 
@@ -118,60 +221,46 @@ export function FlavorStep({
           Flavor & Coin
         </Typography>
 
-        <FlavorSection title="Cloak Color">
-          <RadioGroup
-            aria-label="Cloak color"
-            name={cloakName}
-            value={character.cloakColor ?? ''}
-            onChange={(_, value) => onSelectCloak(value as CloakColor)}
-            sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}
+        <FlavorSection title="Cloak">
+          <FlavorField
+            value={character.cloakColor}
+            canRoll
+            onRoll={onRollCloak}
+            onChoose={() => setCloakDialogOpen(true)}
+            chooseLabel={`Choose cloak color (current: ${character.cloakColor ?? 'none'})`}
           >
-            {CLOAK_COLORS.map(({ title }) => (
-              <FormControlLabel
-                key={title}
-                value={title}
-                control={<Radio />}
-                label={title}
-                sx={{
-                  m: 0,
-                  pr: 1.5,
-                  borderRadius: 2,
-                  border: 1,
-                  borderColor: character.cloakColor === title ? 'primary.main' : 'divider',
-                  bgcolor: 'background.default',
-                  '& .MuiFormControlLabel-label': { fontWeight: 600 },
-                }}
-              />
-            ))}
-          </RadioGroup>
-          {character.cloakColor && (
-            <Typography variant="body2" sx={{ color: 'text.secondary' }} aria-live="polite">
-              {cloakColorEntry(character.cloakColor).description}
-            </Typography>
-          )}
-          <Button variant="outlined" size="large" fullWidth onClick={onRollCloak}>
-            Roll
-          </Button>
+            {character.cloakColor && (
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                {cloakColorEntry(character.cloakColor).description}
+              </Typography>
+            )}
+          </FlavorField>
+          <CloakDialog
+            open={cloakDialogOpen}
+            value={character.cloakColor}
+            onSelect={onSelectCloak}
+            onClose={() => setCloakDialogOpen(false)}
+          />
         </FlavorSection>
 
         <FlavorSection title="Brooch">
-          <RolledResult
-            rolled={character.broochIndex !== null}
-            title={character.broochIndex === null ? null : getBrooch(character.broochIndex).title}
+          <FlavorField
+            value={character.broochIndex === null ? null : getBrooch(character.broochIndex).title}
+            canRoll={character.broochIndex === null}
             onRoll={onRollBrooch}
           />
         </FlavorSection>
 
         <FlavorSection title="Trinket">
-          <RolledResult
-            rolled={character.trinketIndex !== null}
-            title={character.trinketIndex === null ? null : getTrinket(character.trinketIndex).title}
+          <FlavorField
+            value={character.trinketIndex === null ? null : getTrinket(character.trinketIndex).title}
+            canRoll={character.trinketIndex === null}
             onRoll={onRollTrinket}
           />
         </FlavorSection>
 
         <FlavorSection title="Coin Story">
-          <RolledResult rolled={story !== null} title={story ? `${story.coin} Coin` : null} onRoll={onRollCoinStory}>
+          <FlavorField value={story ? `${story.coin} Coin` : null} canRoll={story === null} onRoll={onRollCoinStory}>
             {story && (
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 {story.title}
@@ -182,7 +271,7 @@ export function FlavorStep({
                 {storyEffect}
               </Typography>
             )}
-          </RolledResult>
+          </FlavorField>
         </FlavorSection>
 
         <Stack direction="row" spacing={1.5} sx={{ pt: 1, borderTop: 1, borderColor: 'divider' }}>

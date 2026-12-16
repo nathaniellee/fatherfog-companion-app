@@ -107,6 +107,8 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 
 ## 4. Flavor, Coin & Legacy Artifact Tables (0-Indexed: `0–9` / `0–99`)
 - **Cloak Color (`d10`, `0–9`):** Player may **Roll d10** or manually choose any of the 10 colors (`Black`, `Red`, `Orange`, `Yellow`, `Green`, `Blue`, `Purple`, `Grey`, `White`, `Brown`).
+  - **UI:** Like Brooch, Trinket, and Coin Story, the field shows a `Cloak` header over a value box (`--` until set, then the color name with no roll number) beside a **Roll** button. Unlike them, the value box is a button: tapping it opens a `Cloak` dialog with a radio list of the 10 colors (current color pre-selected). Picking a color applies it and closes the dialog; **Close** dismisses it unchanged. Roll stays available after a cloak is set.
+  - Brooch, Trinket, and Coin Story value boxes are display-only; their Roll button disappears once rolled (Roll-Once Rule).
 - **Roll-Once Rule:** Brooches, Trinkets, Coin Stories, and Legacy Artifacts are rolled **once** during creation. There is no re-roll, and a Legacy Artifact cannot be removed and rolled again; the character keeps whatever is first rolled. (Cloak Color may still be changed, since it can be chosen by hand.) A later edit tool may change these results, subject to the idempotent cleanup below.
 - **Brooches (`d100`, `0–99` — STRICTLY ROLL-ONLY):** Player must **Roll d100**; no manual selection allowed.
 - **Trinkets (`d100`, `0–99` — STRICTLY ROLL-ONLY):** Player must **Roll d100**; no manual selection allowed.
