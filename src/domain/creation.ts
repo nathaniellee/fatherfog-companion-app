@@ -164,6 +164,7 @@ export function createCharacterFromBase(
     schemaVersion: CHARACTER_SCHEMA_VERSION,
     id,
     name,
+    pronouns: '',
     classId: null,
     baseStats,
     baseSaves,

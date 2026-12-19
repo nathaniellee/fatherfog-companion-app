@@ -9,10 +9,16 @@ The creation wizard resolves these steps strictly in order:
 4. **Equipment & Rucksack**
 5. **Flavor, Coin & Legacy Artifacts**
 6. **Skills**
-7. **Summary**
+7. **Personal Details** (Character Name & Pronouns)
+8. **Summary**
 
 - **Class before Vitals:** `maxHealth` is the final Strength *after* class modifiers (§1), so Vitals can only be shown once a class is chosen.
 - **Order dependency:** Step 5 must resolve before Step 6. Coin Story `+5` Skill Points (`1`), Coin Story Common skills (`2–10`), and Legacy Artifact `31. Gran Gran's Grimoire` (`Cooking`) are applied before skill purchasing, so the Skill Point pool is accurate and granted skills cannot be bought a second time.
+
+- **Personal Details (`src/domain/personalDetails.ts`):**
+  - `name` — free text, **required**: the step cannot be confirmed while the trimmed name is empty. No name list or name randomizer.
+  - `pronouns` — free text (optional), so players can enter custom pronouns. A **Randomize** button picks uniformly from the presets `HE / HIM`, `SHE / HER`, `THEY / THEM`, `HE / THEY`, `SHE / THEY`.
+  - Both are trimmed when the step is confirmed and shown in the Summary.
 
 ---
 

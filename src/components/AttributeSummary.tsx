@@ -19,6 +19,8 @@ interface AttributeSummaryProps {
 export function AttributeSummary({ character, onBack }: AttributeSummaryProps) {
   const { broochIndex, trinketIndex, legacyArtifact } = character
   const rows = [
+    ['Name', character.name || '—'],
+    ['Pronouns', character.pronouns || '—'],
     ['Class', character.classId ? getClass(character.classId).name : '—'],
     ...STAT_KEYS.map((k) => [STAT_LABELS[k], character.stats[k]] as const),
     ...SAVE_KEYS.map((k) => [SAVE_LABELS[k], character.saves[k]] as const),

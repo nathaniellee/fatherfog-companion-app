@@ -9,6 +9,7 @@ import { ClassSelectStep } from './components/ClassSelectStep'
 import { ClassTraitsStep } from './components/ClassTraitsStep'
 import { EquipmentStep } from './components/EquipmentStep'
 import { FlavorStep } from './components/FlavorStep'
+import { PersonalDetailsStep } from './components/PersonalDetailsStep'
 import { SkillsStep } from './components/SkillsStep'
 import { VitalsStep } from './components/VitalsStep'
 import { SAVE_LABELS, STAT_LABELS } from './components/labels'
@@ -36,16 +37,25 @@ import {
 } from './domain/creation'
 import { getClass } from './domain/data/classes'
 import { selectRucksack } from './domain/equipment'
+import { finalizePersonalDetails, personalDetailsComplete, rollPronouns, setName, setPronouns } from './domain/personalDetails'
 import { togglePurchasedSkill } from './domain/skillTree'
 import type { Character, ClassId, CloakColor, Rng, RucksackId, SaveKey, SkillId, StatKey } from './domain/types'
 import { APP_MAX_WIDTH_PX, TRACKER_MAX_WIDTH_PX } from './theme'
 
 // Flavor resolves before Skills so Coin Story / Legacy Artifact grants and bonus
-// Skill Points are in place before any purchase (docs/SPEC.md §0).
-const STEPS = ['Stats', 'Saves', 'Class', 'Traits', 'Health & Hope', 'Equipment', 'Flavor', 'Skills'] as const
-const [STATS_STEP, SAVES_STEP, CLASS_STEP, TRAITS_STEP, VITALS_STEP, EQUIPMENT_STEP, FLAVOR_STEP, SKILLS_STEP] = [
-  0, 1, 2, 3, 4, 5, 6, 7,
-]
+// Skill Points are in place before any purchase. Personal Details come last (docs/SPEC.md §0).
+const STEPS = ['Stats', 'Saves', 'Class', 'Traits', 'Health & Hope', 'Equipment', 'Flavor', 'Skills', 'Details'] as const
+const [
+  STATS_STEP,
+  SAVES_STEP,
+  CLASS_STEP,
+  TRAITS_STEP,
+  VITALS_STEP,
+  EQUIPMENT_STEP,
+  FLAVOR_STEP,
+  SKILLS_STEP,
+  DETAILS_STEP,
+] = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 const DONE = STEPS.length
 
 export default function App() {
@@ -91,6 +101,12 @@ export default function App() {
   }
 
   const update = (fn: (c: Character) => Character) => setCharacter((prev) => (prev ? fn(prev) : prev))
+
+  const confirmPersonalDetails = () => {
+    if (!character || !personalDetailsComplete(character)) return
+    setCharacter(finalizePersonalDetails(character))
+    setActiveStep(DONE)
+  }
 
   return (
     <Box component="main" sx={{ px: 2, py: 3, minHeight: '100dvh' }}>
@@ -195,13 +211,24 @@ export default function App() {
             character={character}
             onSelectChoice={selectChoice}
             onToggleSkill={toggleSkill}
-            onConfirm={() => setActiveStep(DONE)}
+            onConfirm={() => setActiveStep(DETAILS_STEP)}
             onBack={() => setActiveStep(FLAVOR_STEP)}
           />
         )}
 
+        {activeStep === DETAILS_STEP && character?.classId && (
+          <PersonalDetailsStep
+            character={character}
+            onChangeName={(name) => update((c) => setName(c, name))}
+            onChangePronouns={(pronouns) => update((c) => setPronouns(c, pronouns))}
+            onRandomizePronouns={() => roll(rollPronouns)}
+            onConfirm={confirmPersonalDetails}
+            onBack={() => setActiveStep(SKILLS_STEP)}
+          />
+        )}
+
         {activeStep === DONE && character && (
-          <AttributeSummary character={character} onBack={() => setActiveStep(SKILLS_STEP)} />
+          <AttributeSummary character={character} onBack={() => setActiveStep(DETAILS_STEP)} />
         )}
       </Box>
     </Box>
