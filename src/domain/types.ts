@@ -322,7 +322,10 @@ export const CHARACTER_SCHEMA_VERSION = 1
 export interface Character {
   schemaVersion: typeof CHARACTER_SCHEMA_VERSION
   id: string
+  /** Free text; required (non-blank) to finish creation. */
   name: string
+  /** Free text: a preset from `PRONOUN_PRESETS` or anything the player types. */
+  pronouns: string
   classId: ClassId | null
 
   /** Rolled values before class modifiers. */
