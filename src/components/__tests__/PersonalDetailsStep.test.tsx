@@ -12,7 +12,6 @@ import {
 } from '../../domain/personalDetails'
 import { constantRng, seededRng } from '../../domain/testing/rng'
 import type { Character, Rng } from '../../domain/types'
-import { AttributeSummary } from '../AttributeSummary'
 import { PersonalDetailsStep } from '../PersonalDetailsStep'
 
 afterEach(cleanup)
@@ -20,7 +19,7 @@ afterEach(cleanup)
 const probe: { current: Character | null } = { current: null }
 const latest = () => probe.current as Character
 
-/** Holds the character like `App` does, showing the summary once the step is confirmed. */
+/** Holds the character like `App` does, showing a marker once the step is confirmed. */
 function Harness({ rng = seededRng(7) }: { rng?: Rng }) {
   const [character, setCharacter] = useState(() =>
     applyClass(createCharacter({ id: 'c1' }, constantRng(0.45)), 'worker'),
@@ -29,7 +28,7 @@ function Harness({ rng = seededRng(7) }: { rng?: Rng }) {
   useEffect(() => {
     probe.current = character
   }, [character])
-  if (done) return <AttributeSummary character={character} onBack={() => setDone(false)} />
+  if (done) return <p>Step confirmed</p>
   return (
     <PersonalDetailsStep
       character={character}
@@ -49,12 +48,6 @@ const nameField = () => screen.getByRole('textbox', { name: 'Character Name' }) 
 const pronounsField = () => screen.getByRole('textbox', { name: 'Pronouns' }) as HTMLInputElement
 const confirm = () => screen.getByRole('button', { name: 'Confirm' }) as HTMLButtonElement
 const type = (field: HTMLInputElement, value: string) => fireEvent.change(field, { target: { value } })
-
-/** The value (definition) shown for a summary label (term). */
-function summaryValue(label: string) {
-  const index = screen.getAllByRole('term').findIndex((term) => term.textContent === label)
-  return screen.getAllByRole('definition')[index]?.textContent
-}
 
 describe('PersonalDetailsStep', () => {
   it('updates the character as the name and pronouns are typed', () => {
@@ -79,7 +72,7 @@ describe('PersonalDetailsStep', () => {
     type(nameField(), '   ')
     expect(confirm().disabled).toBe(true)
     fireEvent.submit(nameField())
-    expect(screen.queryByRole('definition')).toBeNull()
+    expect(screen.queryByText('Step confirmed')).toBeNull()
 
     type(nameField(), 'Wren')
     expect(confirm().disabled).toBe(false)
@@ -98,22 +91,22 @@ describe('PersonalDetailsStep', () => {
     }
   })
 
-  it('carries the name and pronouns through to the summary', () => {
+  it('trims the name and pronouns on confirm', () => {
     render(<Harness />)
     type(nameField(), '  Wren Ashby ')
-    type(pronounsField(), 'SHE / THEY')
+    type(pronounsField(), ' SHE / THEY ')
     fireEvent.click(confirm())
 
-    expect(summaryValue('Name')).toBe('Wren Ashby')
-    expect(summaryValue('Pronouns')).toBe('SHE / THEY')
+    expect(screen.getByText('Step confirmed')).toBeTruthy()
+    expect(latest()).toMatchObject({ name: 'Wren Ashby', pronouns: 'SHE / THEY' })
   })
 
-  it('shows a dash in the summary when pronouns are left blank', () => {
+  it('can be confirmed with blank pronouns', () => {
     render(<Harness />)
     type(nameField(), 'Wren')
     fireEvent.click(confirm())
 
-    expect(summaryValue('Name')).toBe('Wren')
-    expect(summaryValue('Pronouns')).toBe('—')
+    expect(screen.getByText('Step confirmed')).toBeTruthy()
+    expect(latest().pronouns).toBe('')
   })
 })

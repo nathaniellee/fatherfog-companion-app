@@ -4,13 +4,13 @@ import Step from '@mui/material/Step'
 import StepLabel from '@mui/material/StepLabel'
 import Stepper from '@mui/material/Stepper'
 import { AttributeRollStep } from './components/AttributeRollStep'
-import { AttributeSummary } from './components/AttributeSummary'
 import { ClassSelectStep } from './components/ClassSelectStep'
 import { ClassTraitsStep } from './components/ClassTraitsStep'
 import { EquipmentStep } from './components/EquipmentStep'
 import { FlavorStep } from './components/FlavorStep'
 import { PersonalDetailsStep } from './components/PersonalDetailsStep'
 import { SkillsStep } from './components/SkillsStep'
+import { SummaryStep } from './components/SummaryStep'
 import { VitalsStep } from './components/VitalsStep'
 import { SAVE_LABELS, STAT_LABELS } from './components/labels'
 import { generateId } from './domain/id'
@@ -107,6 +107,9 @@ export default function App() {
     setCharacter(finalizePersonalDetails(character))
     setActiveStep(DONE)
   }
+
+  // Placeholder: saving and the character sheet are not built yet (docs/SPEC.md §0 step 8).
+  const createFinalCharacter = () => update(finalizePersonalDetails)
 
   return (
     <Box component="main" sx={{ px: 2, py: 3, minHeight: '100dvh' }}>
@@ -228,7 +231,13 @@ export default function App() {
         )}
 
         {activeStep === DONE && character && (
-          <AttributeSummary character={character} onBack={() => setActiveStep(DETAILS_STEP)} />
+          <SummaryStep
+            character={character}
+            onChangeName={(name) => update((c) => setName(c, name))}
+            onChangePronouns={(pronouns) => update((c) => setPronouns(c, pronouns))}
+            onCreate={createFinalCharacter}
+            onBack={() => setActiveStep(DETAILS_STEP)}
+          />
         )}
       </Box>
     </Box>
