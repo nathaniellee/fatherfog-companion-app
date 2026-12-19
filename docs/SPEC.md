@@ -20,6 +20,44 @@ The creation wizard resolves these steps strictly in order:
   - `pronouns` — free text (optional), so players can enter custom pronouns. A **Randomize** button picks uniformly from the presets `HE / HIM`, `SHE / HER`, `THEY / THEM`, `HE / THEY`, `SHE / THEY`.
   - Both are trimmed when the step is confirmed and shown in the Summary.
 
+### Summary & Review Step (Step 8)
+
+The final step of the character creation wizard lets the player review their character and make bounded inline adjustments before finalizing.
+
+#### Layout & Section Order
+1. **Identity** *(editable)*
+   - **Name**: Text input. Required (non-empty after trim) to enable the `Create` button.
+   - **Pronouns**: Free-text input only (no preset selector or randomization controls).
+2. **Stats** *(editable)*
+   - Rendered using the same circular badge styling as the Stats creation step.
+   - Inline edits must enforce the same validation and bounds as the creation step.
+3. **Saves** *(editable)*
+   - Rendered using the same circular badge styling as the Saves creation step.
+   - Inline edits must enforce the same validation and bounds as the creation step.
+4. **Class** *(read-only)*
+   - Displays the selected class name and its traits only. Do not display raw stat/save modifier math.
+5. **Vitals** *(editable)*
+   - Displays and allows inline editing of **Current Health**, **Max Health**, **Current Hope**, and **Max Hope**, using the same validation and bounds as the creation step.
+   - **Strength -> Max Health cascade**: Editing `Strength` on this screen always recalculates `maxHealth`, even if the user previously edited `maxHealth` manually.
+   - **Current Health clamping**: `currentHealth` must never exceed `maxHealth`. If a recalculation lowers `maxHealth` below `currentHealth`, clamp `currentHealth` down to the new `maxHealth`. If `currentHealth <= maxHealth`, leave `currentHealth` unchanged.
+6. **Skills** *(read-only)*
+   - Comma-delimited list of all selected skills (including any skill granted by a Coin Story).
+   - Plain text only: no descriptions, tooltips, or press-and-hold interactions.
+7. **Equipment** *(read-only)*
+   - Displays the rucksack and flavor/coin fields using the existing summary values.
+   - For Coin, display **only the coin value**—do not display the Coin Story narrative text.
+
+#### Omitted Fields
+Do not surface the following on this screen for now:
+- Skill Points
+- Defense
+- Legacy Artifact
+- Character portrait/avatar
+
+#### Footer Actions
+- **Back**: Returns to the previous creation step without losing state.
+- **Create** *(primary action)*: Placeholder handler for now (post-creation persistence/sheet navigation is deferred). Disabled whenever `name.trim().length === 0`.
+
 ---
 
 ## 1. Core Attributes & Derived State
