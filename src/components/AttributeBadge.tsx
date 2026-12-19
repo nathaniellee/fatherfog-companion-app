@@ -7,22 +7,23 @@ const BADGE_SIZE_PX = 88
 interface AttributeBadgeProps {
   label: string
   value: number | null
-  editing: boolean
+  /** Edit mode; the props below only apply to it. Omit for a read-only badge. */
+  editing?: boolean
   /** Raw text while editing (may be partial or invalid). */
-  draftText: string
-  invalid: boolean
-  min: number
-  max: number
-  onDraftTextChange: (text: string) => void
+  draftText?: string
+  invalid?: boolean
+  min?: number
+  max?: number
+  onDraftTextChange?: (text: string) => void
 }
 
 /** Circular stat/save badge; shows `—` until a value exists, or a numeric input in edit mode. */
 export function AttributeBadge({
   label,
   value,
-  editing,
-  draftText,
-  invalid,
+  editing = false,
+  draftText = '',
+  invalid = false,
   min,
   max,
   onDraftTextChange,
@@ -48,7 +49,7 @@ export function AttributeBadge({
         {editing ? (
           <InputBase
             value={draftText}
-            onChange={(e) => onDraftTextChange(e.target.value)}
+            onChange={(e) => onDraftTextChange?.(e.target.value)}
             placeholder="—"
             error={invalid}
             slotProps={{
