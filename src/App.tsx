@@ -3,7 +3,7 @@ import { AppShell } from './components/AppShell'
 import { CharacterDetailView } from './components/CharacterDetailView'
 import { CharactersView } from './components/CharactersView'
 import { CreationWizard } from './components/CreationWizard'
-import { DiceRollerView } from './components/DiceRollerView'
+import { RollView } from './components/RollView'
 
 /** Route table (docs/SPEC.md §7). The router itself is provided by `main.tsx`. */
 export default function App() {
@@ -13,7 +13,7 @@ export default function App() {
         <Route path="/characters" element={<CharactersView />} />
         <Route path="/characters/new" element={<CreationWizard />} />
         <Route path="/characters/:id" element={<CharacterDetailView />} />
-        <Route path="/dice" element={<DiceRollerView />} />
+        <Route path="/dice" element={<RollView />} />
         <Route path="*" element={<Navigate to="/characters" replace />} />
       </Route>
     </Routes>

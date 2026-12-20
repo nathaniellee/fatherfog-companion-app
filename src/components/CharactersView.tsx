@@ -1,5 +1,4 @@
 import { type KeyboardEvent, type SyntheticEvent, useId, useState } from 'react'
-import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
@@ -95,16 +94,9 @@ export function CharactersView() {
 
   return (
     <Stack spacing={3} sx={{ maxWidth: TRACKER_MAX_WIDTH_PX, mx: 'auto' }}>
-      <Box
-        sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}
-      >
-        <Typography variant="h5" component="h1">
-          Characters
-        </Typography>
-        <Button variant="contained" size="large" onClick={startCreating}>
-          Create Character
-        </Button>
-      </Box>
+      <Button variant="contained" size="large" onClick={startCreating} sx={{ alignSelf: 'flex-start' }}>
+        Create Character
+      </Button>
 
       {characters.length === 0 ? (
         <Paper variant="outlined" sx={{ p: 4, textAlign: 'center' }}>

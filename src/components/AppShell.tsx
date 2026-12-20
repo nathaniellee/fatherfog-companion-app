@@ -15,7 +15,7 @@ import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 
 const DESTINATIONS = [
   { to: '/characters', label: 'Characters', Icon: GroupsIcon },
-  { to: '/dice', label: 'Dice Roller', Icon: CasinoIcon },
+  { to: '/dice', label: 'Roll', Icon: CasinoIcon },
 ] as const
 
 /** Top app bar for `sm+`. `NavLink` sets `aria-current` and the `active` class. */
