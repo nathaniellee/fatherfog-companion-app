@@ -29,9 +29,9 @@ export function rollPronouns(character: Character, rng: Rng = Math.random): Char
   return setPronouns(character, randomPronouns(rng))
 }
 
-/** True once the character has a non-blank name (pronouns are optional). */
+/** True once the character has a non-blank name and non-blank pronouns. */
 export function personalDetailsComplete(character: Character): boolean {
-  return character.name.trim() !== ''
+  return character.name.trim() !== '' && character.pronouns.trim() !== ''
 }
 
 /** Trims surrounding whitespace from name and pronouns when the step is confirmed. */

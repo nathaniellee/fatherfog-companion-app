@@ -42,7 +42,7 @@ function DetailsSection({ title, inputId, children }: DetailsSectionProps) {
   )
 }
 
-/** Final creation step: a required character name and free-text pronouns. */
+/** Final creation step: a required character name and required free-text pronouns. */
 export function PersonalDetailsStep({
   character,
   onChangeName,
@@ -84,6 +84,7 @@ export function PersonalDetailsStep({
         <DetailsSection title="Pronouns" inputId={pronounsId}>
           <TextField
             id={pronounsId}
+            required
             fullWidth
             autoComplete="off"
             value={character.pronouns}

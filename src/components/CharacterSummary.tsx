@@ -1,0 +1,123 @@
+import { type ReactNode, useId } from 'react'
+import Paper from '@mui/material/Paper'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
+import { SAVE_KEYS, STAT_KEYS } from '../domain/creation'
+import { getClass } from '../domain/data/classes'
+import { getBrooch, getTrinket } from '../domain/data/flavor'
+import { inventoryItemLabel } from '../domain/equipment'
+import type { Character } from '../domain/types'
+import { AttributeBadge } from './AttributeBadge'
+import { ClassTraitList } from './ClassTraitList'
+import { SplitPill } from './SplitPill'
+import { SAVE_LABELS, STAT_LABELS } from './labels'
+
+/** A titled section of the summary. */
+function SummarySection({ title, children }: { title: string; children: ReactNode }) {
+  const headingId = useId()
+  return (
+    <Stack component="section" aria-labelledby={headingId} spacing={1.5}>
+      <Typography id={headingId} component="h3" sx={{ fontWeight: 700 }}>
+        {title}
+      </Typography>
+      {children}
+    </Stack>
+  )
+}
+
+type DetailRow = readonly [label: string, value: string | number]
+
+/** Read-only label/value rows. */
+export function DetailList({ rows }: { rows: readonly DetailRow[] }) {
+  return (
+    <Stack component="dl" spacing={1} sx={{ m: 0 }}>
+      {rows.map(([label, value]) => (
+        <Stack key={label} direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
+          <Typography component="dt" sx={{ color: 'text.secondary', flexShrink: 0 }}>
+            {label}
+          </Typography>
+          <Typography component="dd" sx={{ m: 0, fontWeight: 700, textAlign: 'right', overflowWrap: 'anywhere' }}>
+            {value}
+          </Typography>
+        </Stack>
+      ))}
+    </Stack>
+  )
+}
+
+function equipmentRows(character: Character): DetailRow[] {
+  const { broochIndex, trinketIndex } = character
+  return [
+    ['Rucksack', character.rucksackId ?? '—'],
+    ['Rations', character.rations],
+    ['Equipment', character.inventory.map(inventoryItemLabel).join(', ') || 'None'],
+    ['Coin', character.coin],
+    ['Cloak', character.cloakColor ?? '—'],
+    ['Brooch', broochIndex === null ? '—' : getBrooch(broochIndex).title],
+    ['Trinket', trinketIndex === null ? '—' : getTrinket(trinketIndex).title],
+  ]
+}
+
+interface CharacterSummaryProps {
+  title: string
+  character: Character
+  /** Name and pronouns: inputs in the wizard, plain text in the detail view. */
+  identity: ReactNode
+  /** Footer controls. */
+  actions: ReactNode
+}
+
+/** Read-only character sheet shared by the wizard's Summary step and the detail view. */
+export function CharacterSummary({ title, character, identity, actions }: CharacterSummaryProps) {
+  const cls = character.classId ? getClass(character.classId) : null
+
+  return (
+    <Paper variant="outlined" sx={{ p: 2.5 }}>
+      <Stack spacing={4}>
+        <Typography variant="h6" component="h2">
+          {title}
+        </Typography>
+
+        <SummarySection title="Name & Pronouns">{identity}</SummarySection>
+
+        <SummarySection title="Stats">
+          <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+            {STAT_KEYS.map((key) => (
+              <AttributeBadge key={key} label={STAT_LABELS[key]} value={character.stats[key]} />
+            ))}
+          </Stack>
+        </SummarySection>
+
+        <SummarySection title="Saves">
+          <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+            {SAVE_KEYS.map((key) => (
+              <AttributeBadge key={key} label={SAVE_LABELS[key]} value={character.saves[key]} />
+            ))}
+          </Stack>
+        </SummarySection>
+
+        <SummarySection title="Class">
+          <Typography>{cls?.name ?? '—'}</Typography>
+          {cls && <ClassTraitList traits={cls.traits} headingComponent="h4" />}
+        </SummarySection>
+
+        <SummarySection title="Vitals">
+          <SplitPill label="Health" pool={character.health} />
+          <SplitPill label="Hope" pool={character.hope} />
+        </SummarySection>
+
+        <SummarySection title="Skills">
+          <Typography>{character.skills.map((s) => s.skillId).join(', ') || '—'}</Typography>
+        </SummarySection>
+
+        <SummarySection title="Equipment">
+          <DetailList rows={equipmentRows(character)} />
+        </SummarySection>
+
+        <Stack direction="row" spacing={1.5} sx={{ pt: 1, borderTop: 1, borderColor: 'divider' }}>
+          {actions}
+        </Stack>
+      </Stack>
+    </Paper>
+  )
+}

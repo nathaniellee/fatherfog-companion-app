@@ -10,20 +10,21 @@ Mobile-first React web application for building *Fatherfog 0e* TTRPG characters.
 - `npm run preview` — serve the production build
 
 # Directory Map
-- `src/main.tsx` — entry; mounts `App` inside the MUI theme
-- `src/App.tsx` — creation wizard: MUI `Stepper` plus all wizard state (`useState`)
+- `src/main.tsx` — entry; mounts `App` inside the MUI theme and `BrowserRouter`
+- `src/App.tsx` — route table (React Router, declarative mode)
 - `src/theme.ts` — dark MUI theme and layout/touch-target constants
-- `src/components/` — one `*Step.tsx` per wizard step, plus shared widgets, `labels.ts`, `useLongPress.ts`
-- `src/domain/` — pure rules: `types.ts`, `dice.ts`, `creation.ts` (rolls, drafts, character assembly), `skillTree.ts` (prerequisites, purchases)
+- `src/components/` — `AppShell.tsx` (navigation), one `*View.tsx` per route, `CreationWizard.tsx` (MUI `Stepper` plus all wizard state), one `*Step.tsx` per wizard step, `CharacterSummary.tsx` (shared by Summary step and detail view), plus shared widgets, `labels.ts`, `useLongPress.ts`
+- `src/domain/` — pure rules: `types.ts`, `dice.ts`, `creation.ts` (rolls, drafts, character assembly), `skillTree.ts` (prerequisites, purchases), `roster.ts` (saved-character/draft shapes, validation of stored JSON, sorting)
+- `src/storage/characterStorage.ts` — the only module that touches `localStorage`
 - `src/domain/data/` — static game data (`classes.ts`, `skills.ts`)
 - `src/domain/testing/rng.ts` — seeded RNG for deterministic tests
-- Tests live beside source as `*.test.ts` (Vitest, `node` environment)
+- Tests live beside source as `*.test.ts` / `*.test.tsx` (or under `src/components/__tests__/`), run with Vitest (`node` environment for domain/storage tests)
 
 # Tech Stack & UI
 - **Framework:** React 19 + TypeScript (Vite)
 - **UI Library:** Material UI (MUI) — mobile-first, touch targets ≥ 48×48px (`MIN_TOUCH_TARGET_PX` in `theme.ts`), MUI `Stepper` for the creation flow.
-- **Tooling:** Vitest for unit tests, oxlint for linting. No router or state library.
-- **State & Persistence:** Local `useState` in `App.tsx`; no save/export yet. Keep `Character` and draft types plain, JSON-serializable data so export/save stays trivial.
+- **Tooling:** Vitest for unit tests, oxlint for linting. React Router (`react-router`, declarative mode); no state library.
+- **State & Persistence:** Local `useState` in `CreationWizard.tsx`, mirrored to a `localStorage` draft; saved characters use a separate key (`docs/SPEC.md` §7). New `Character` fields need a guard in `roster.ts`. No export yet. Keep `Character` and draft types plain, JSON-serializable data so export/save stays trivial.
 
 # Architecture & Code Boundaries
 - **Strict Separation of Concerns:** Isolate all pure *Fatherfog 0e* rules math, dice/RNG utilities (including duplicate-filtering table rolls), stat derivations, and skill prerequisite trees inside `src/domain/`.

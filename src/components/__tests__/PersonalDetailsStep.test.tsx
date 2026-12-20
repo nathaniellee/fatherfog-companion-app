@@ -67,6 +67,7 @@ describe('PersonalDetailsStep', () => {
 
   it('blocks completion until the name is non-blank', () => {
     render(<Harness />)
+    type(pronounsField(), 'xe / xem')
     expect(confirm().disabled).toBe(true)
 
     type(nameField(), '   ')
@@ -101,12 +102,17 @@ describe('PersonalDetailsStep', () => {
     expect(latest()).toMatchObject({ name: 'Wren Ashby', pronouns: 'SHE / THEY' })
   })
 
-  it('can be confirmed with blank pronouns', () => {
+  it('blocks completion until the pronouns are non-blank', () => {
     render(<Harness />)
     type(nameField(), 'Wren')
-    fireEvent.click(confirm())
+    expect(confirm().disabled).toBe(true)
 
-    expect(screen.getByText('Step confirmed')).toBeTruthy()
-    expect(latest().pronouns).toBe('')
+    type(pronounsField(), '   ')
+    expect(confirm().disabled).toBe(true)
+    fireEvent.submit(pronounsField())
+    expect(screen.queryByText('Step confirmed')).toBeNull()
+
+    type(pronounsField(), 'xe / xem')
+    expect(confirm().disabled).toBe(false)
   })
 })

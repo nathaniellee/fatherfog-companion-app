@@ -1,0 +1,213 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from './App'
+import { applyClass, createCharacter } from './domain/creation'
+import { CREATION_STEPS, type CreationDraft, EMPTY_CREATION_DRAFT, createSavedCharacter } from './domain/roster'
+import { constantRng } from './domain/testing/rng'
+import type { Character } from './domain/types'
+import { CHARACTERS_KEY, DRAFT_KEY, loadCharacters, loadDraft, saveDraft } from './storage/characterStorage'
+
+beforeEach(() => localStorage.clear())
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+const worker = (name: string, pronouns = 'SHE / HER'): Character => ({
+  ...applyClass(createCharacter({ id: `c-${name}`, name }, constantRng(0.45)), 'worker'),
+  pronouns,
+})
+
+const store = (...entries: [name: string, updatedAt: string][]) =>
+  localStorage.setItem(
+    CHARACTERS_KEY,
+    JSON.stringify(entries.map(([name, at]) => createSavedCharacter(worker(name), `id-${name}`, new Date(at)))),
+  )
+
+const summaryDraft = (character: Character): CreationDraft => ({
+  ...EMPTY_CREATION_DRAFT,
+  activeStep: CREATION_STEPS.length,
+  character,
+})
+
+function LocationProbe() {
+  return <output data-testid="path">{useLocation().pathname}</output>
+}
+const path = () => screen.getByTestId('path').textContent
+
+const renderAt = (url: string) =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <App />
+      <LocationProbe />
+    </MemoryRouter>,
+  )
+
+const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement
+const click = (name: string) => fireEvent.click(button(name))
+const row = (name: string) => screen.getByRole('row', { name: `View ${name}` })
+
+describe('navigation', () => {
+  it.each(['/', '/no-such-page'])('redirects %s to the characters listing', (url) => {
+    renderAt(url)
+    expect(path()).toBe('/characters')
+    expect(screen.getByText('No characters yet')).toBeTruthy()
+  })
+
+  it('marks the active destination and switches views', () => {
+    renderAt('/characters')
+    const link = (name: string) => screen.getByRole('link', { name })
+    expect(link('Characters').getAttribute('aria-current')).toBe('page')
+
+    fireEvent.click(link('Dice Roller'))
+    expect(screen.getByText('Dice Roller coming soon')).toBeTruthy()
+    expect(link('Dice Roller').getAttribute('aria-current')).toBe('page')
+    expect(link('Characters').getAttribute('aria-current')).toBeNull()
+  })
+})
+
+describe('characters listing', () => {
+  it('shows the empty state for malformed storage', () => {
+    localStorage.setItem(CHARACTERS_KEY, '{oops')
+    renderAt('/characters')
+    expect(screen.getByText('No characters yet')).toBeTruthy()
+  })
+
+  it('lists characters by most recent update', () => {
+    store(['Old', '2026-01-01'], ['New', '2026-03-01'], ['Mid', '2026-02-01'])
+    renderAt('/characters')
+    const names = screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0].textContent)
+    expect(names).toEqual(['New', 'Mid', 'Old'])
+  })
+
+  it.each([
+    ['click', (el: HTMLElement) => fireEvent.click(el)],
+    ['Enter', (el: HTMLElement) => fireEvent.keyDown(el, { key: 'Enter' })],
+    ['Space', (el: HTMLElement) => fireEvent.keyDown(el, { key: ' ' })],
+  ])('opens a character on %s', (_, activate) => {
+    store(['Wren', '2026-01-01'])
+    renderAt('/characters')
+    activate(row('Wren'))
+    expect(path()).toBe('/characters/id-Wren')
+  })
+
+  it('disables the actions and never opens the row from their cell', () => {
+    store(['Wren', '2026-01-01'])
+    renderAt('/characters')
+    for (const action of ['Export', 'Copy', 'Delete']) expect(button(`${action} Wren`).disabled).toBe(true)
+
+    const cell = within(row('Wren')).getAllByRole('cell')[2]
+    fireEvent.click(cell)
+    fireEvent.keyDown(cell, { key: 'Enter' })
+    fireEvent.click(button('Delete Wren'))
+    expect(path()).toBe('/characters')
+  })
+})
+
+describe('character detail', () => {
+  it('shows the saved character read-only with a way back', () => {
+    store(['Wren', '2026-01-01'])
+    renderAt('/characters/id-Wren')
+    expect(screen.getByText('Wren')).toBeTruthy()
+    expect(screen.getByText('SHE / HER')).toBeTruthy()
+    expect(screen.getByLabelText('Strength: 40')).toBeTruthy()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Create' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Back to Characters' }))
+    expect(path()).toBe('/characters')
+  })
+
+  it('shows a not-found state for an unknown id', () => {
+    renderAt('/characters/missing')
+    expect(screen.getByText('Character not found')).toBeTruthy()
+    fireEvent.click(screen.getByRole('link', { name: 'Back to Characters' }))
+    expect(path()).toBe('/characters')
+  })
+})
+
+describe('creation draft', () => {
+  it('opens a fresh wizard without a prompt, leaving no draft until something changes', () => {
+    renderAt('/characters')
+    click('Create Character')
+    expect(path()).toBe('/characters/new')
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull()
+
+    click('Roll')
+    expect(loadDraft()?.stats.strength).toBeTypeOf('number')
+  })
+
+  it('survives leaving the wizard and a reload', () => {
+    const view = renderAt('/characters/new')
+    click('Roll')
+    click('Confirm')
+    const draft = loadDraft()
+    fireEvent.click(screen.getByRole('link', { name: 'Dice Roller' }))
+    view.unmount()
+
+    renderAt('/characters/new')
+    expect(screen.getByText('Roll 5d10 for each Save')).toBeTruthy()
+    click('Back')
+    expect(loadDraft()).toEqual({ ...draft, activeStep: 0 })
+  })
+
+  it('resumes the draft on Continue', () => {
+    saveDraft(summaryDraft(worker('Wren')))
+    renderAt('/characters')
+    click('Create Character')
+    expect(path()).toBe('/characters')
+    click('Continue')
+    expect(path()).toBe('/characters/new')
+    expect(screen.getByDisplayValue('Wren')).toBeTruthy()
+  })
+
+  it('discards the draft on Restart', () => {
+    saveDraft(summaryDraft(worker('Wren')))
+    renderAt('/characters')
+    click('Create Character')
+    click('Restart')
+    expect(path()).toBe('/characters/new')
+    expect(screen.getByText('Roll 6d10 for each Stat')).toBeTruthy()
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull()
+  })
+
+  it('starts fresh when the stored draft is malformed', () => {
+    localStorage.setItem(DRAFT_KEY, '{"activeStep":7}')
+    renderAt('/characters/new')
+    expect(screen.getByText('Roll 6d10 for each Stat')).toBeTruthy()
+  })
+})
+
+describe('Create', () => {
+  it('saves one trimmed character, clears the draft and lists it', () => {
+    store(['Ash', '2026-01-01'])
+    saveDraft(summaryDraft(worker('  Wren ', ' xe / xem  ')))
+    renderAt('/characters/new')
+    const create = button('Create')
+    fireEvent.click(create)
+    fireEvent.click(create)
+
+    expect(path()).toBe('/characters')
+    expect(row('Wren')).toBeTruthy()
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull()
+    expect(loadCharacters().map((s) => [s.character.name, s.character.pronouns])).toEqual([
+      ['Ash', 'SHE / HER'],
+      ['Wren', 'xe / xem'],
+    ])
+  })
+
+  it('keeps the draft and explains when storage rejects the save', () => {
+    saveDraft(summaryDraft(worker('Wren')))
+    renderAt('/characters/new')
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    click('Create')
+
+    expect(path()).toBe('/characters/new')
+    expect(screen.getByRole('alert').textContent).toContain('could not be saved')
+    expect(loadDraft()?.character?.name).toBe('Wren')
+  })
+})

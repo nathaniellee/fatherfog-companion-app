@@ -42,15 +42,21 @@ function equipmentValue(label: string) {
 }
 
 describe('SummaryStep name and Create', () => {
-  it('enables Create only while the name is non-blank', () => {
+  it('enables Create only while the name and pronouns are non-blank', () => {
     const onCreate = vi.fn()
-    render(<Harness initial={{ ...worker(), name: '' }} onCreate={onCreate} />)
+    render(<Harness initial={{ ...worker(), name: '', pronouns: 'xe / xem' }} onCreate={onCreate} />)
     expect(create().disabled).toBe(true)
 
     type('Name', '   ')
     expect(create().disabled).toBe(true)
 
     type('Name', 'Wren')
+    expect(create().disabled).toBe(false)
+
+    type('Pronouns', '  ')
+    expect(create().disabled).toBe(true)
+
+    type('Pronouns', 'SHE / HER')
     expect(create().disabled).toBe(false)
     fireEvent.click(create())
     expect(onCreate).toHaveBeenCalledOnce()
