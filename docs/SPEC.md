@@ -17,7 +17,7 @@ The creation wizard resolves these steps strictly in order:
 
 - **Personal Details (`src/domain/personalDetails.ts`):**
   - `name` — free text, **required**: the step cannot be confirmed while the trimmed name is empty. No name list or name randomizer.
-  - `pronouns` — free text (optional), so players can enter custom pronouns. A **Randomize** button picks uniformly from the presets `HE / HIM`, `SHE / HER`, `THEY / THEM`, `HE / THEY`, `SHE / THEY`.
+  - `pronouns` — free text, **required**: the step cannot be confirmed while the trimmed value is empty, so players can enter custom pronouns. A **Randomize** button picks uniformly from the presets `HE / HIM`, `SHE / HER`, `THEY / THEM`, `HE / THEY`, `SHE / THEY`.
   - Both are trimmed when the step is confirmed and shown in the Summary.
 
 ### Summary & Review Step (Step 8)
@@ -27,7 +27,7 @@ The final step of the character creation wizard lets the player review their cha
 #### Layout & Section Order
 1. **Identity** *(editable)*
    - **Name**: Text input. Required (non-empty after trim) to enable the `Create` button.
-   - **Pronouns**: Free-text input only (no preset selector or randomization controls).
+   - **Pronouns**: Free-text input only (no preset selector or randomization controls). Required (non-empty after trim) to enable the `Create` button.
 2. **Stats** *(read-only)*
    - Rendered using the same circular badge styling as the Stats creation step.
 3. **Saves** *(read-only)*
@@ -52,7 +52,7 @@ Do not surface the following on this screen for now:
 
 #### Footer Actions
 - **Back**: Returns to the previous creation step without losing state.
-- **Create** *(primary action)*: Placeholder handler for now (post-creation persistence/sheet navigation is deferred). Disabled whenever `name.trim().length === 0`.
+- **Create** *(primary action)*: Validates that `name.trim().length > 0` and `pronouns.trim().length > 0`, trims both values, persists the character to `localStorage`, resets the creation wizard draft state, and navigates per §7. Disabled whenever `name.trim().length === 0` or `pronouns.trim().length === 0`.
 
 ---
 
@@ -259,4 +259,48 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 - **Death Save (Body Save at `currentHealth === 0`):**
   - On **Failure**: Display **Dead** banner (do not lock or wipe the sheet).
   - On **Success** (`roll < targetNumber`): Set `currentHealth = Math.min(maxHealth, roll)` (or full Health + Hope on `0 — Rebirth`) and resolve the matching `0–74` **Death Table** entry.
+
+---
+
+## 7. App Shell, Persistence & Character Roster
+
+### Global Navigation & App Shell
+- **Persistent Shell:** Add a top-level navigation container (e.g., MUI `AppBar` or `BottomNavigation` depending on viewport) visible across primary routes.
+- **Routes / Views:**
+  - **Characters** *(default route on app load)*: Lands on the saved Characters listing view.
+  - **Dice Roller** *(placeholder)*: Navigation item is rendered and interactive, routing to a minimal stub/empty state (e.g., "Dice Roller coming soon") so layout and routing are already in place for future work (§6).
+- **Navigation Behavior:** Active route is visually indicated; navigating away from an in-progress character creation flow does not silently corrupt saved characters in `localStorage`.
+
+### Persistence (`localStorage`)
+- **Scope:** Client-side, device-local storage only for this iteration (no backend/auth).
+- **Storage Keys:**
+  - `fatherfog_characters_v1`: Array of saved character records.
+  - `fatherfog_character_draft_v1`: In-progress creation wizard draft state (separate key so draft updates or corruption cannot affect saved characters).
+- **Saved Record Structure:** Each saved entry wraps the created character data with minimal metadata:
+  - `id`: Unique string identifier (e.g., `crypto.randomUUID()`).
+  - `createdAt`: ISO 8601 timestamp string.
+  - `updatedAt`: ISO 8601 timestamp string (initialized to the same timestamp as `createdAt` when a character is first created, and updated on subsequent edits).
+  - `character`: The domain character object produced by the creation workflow (§0–§5).
+- **Save Action:** Activating **Create** at the end of the creation workflow (Step 8, §0) validates required fields (trimmed non-empty Name and Pronouns), trims both values, persists the new character to `localStorage`, clears the in-progress draft state, and navigates to the **Characters listing view** with the newly saved character displayed in the table.
+- **Draft Persistence:** Changes made during the creation wizard are persisted to `fatherfog_character_draft_v1` so the draft survives page refreshes and app restarts. The draft key is cleared when the user commits the character via **Create** or explicitly chooses **Restart** from the Characters listing view.
+- **Resilience:** Gracefully handle missing keys, empty arrays, or malformed JSON in `localStorage` by falling back to an empty list (for saved characters) or no draft (for the creation wizard) rather than crashing.
+
+### Characters Listing View (Landing Page)
+- **Header & Primary Action:** Displays a page heading and a prominent **Create Character** button that launches the creation workflow (§0). If an uncommitted in-progress character draft exists in `localStorage` (`fatherfog_character_draft_v1`), prompt the user with a choice to **Continue** the existing draft or **Restart** the creation process from scratch.
+- **Empty State:** When no characters are saved in `localStorage`, display a concise empty state prompting the user to create their first character.
+- **Table View:** Render saved characters sorted in reverse chronological order of modification (`updatedAt` descending) in a clean MUI `Table` displaying:
+  - **Name**
+  - **Class**
+  - **Actions** column containing visually **disabled** MUI `IconButton` controls (with appropriate `aria-label`s) for:
+    - **Export** (`FileDownloadIcon`)
+    - **Copy** (`ContentCopyIcon`)
+    - **Delete** (`DeleteOutlineIcon`)
+- **Interaction & Event Isolation:**
+  - Activating a table row (click, or `Enter`/`Space` for keyboard accessibility) opens that character's **Character Detail View**.
+  - The **Actions** cell (and its disabled icon buttons) must stop event propagation (`e.stopPropagation()`) so clicking or tapping in that area never triggers row navigation.
+
+### Character Detail View (Read-Only)
+- **Shared Layout:** Reuse the structure and visual presentation of the creation workflow's Summary screen (Step 8, §0: Stats/Saves circular badges, Class traits, Vitals, Skills plain text, Equipment rucksack & coin value) to minimize duplication.
+- **Read-Only Mode:** When opened from the Characters listing view, the summary view renders entirely read-only (including Name and Pronouns as plain text rather than inputs, and the creation workflow's Back / Create buttons are replaced with a navigation control returning to the Characters listing view).
+- **Missing Record Handling:** If a user navigates directly to a character ID that does not exist in `localStorage`, show a clean "Character not found" state with a link back to the Characters listing view.
   
