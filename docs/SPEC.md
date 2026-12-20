@@ -241,24 +241,31 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 
 ---
 
-## 6. Panic Engine Dice Roller, Hope/Despair & Death Saves
-- **Roll View Primary Buttons:** `Stat` | `Save` | `Hope` (plus `Death Save` surfaced when `currentHealth === 0` or from the Roll drawer).
-- **Stat & Save Roll Drawer UX:**
-  - Single-select **Stat** (`Strength` / `Intellect` / `Will`) or **Save** (`Body` / `Mind` / `Spirit`).
-  - Optional exclusive single-select **Owned Skill** (`+10` / `+15` / `+20`).
-  - Optional exclusive single-select **Modifier**: `Advantage [+]` (roll `2d100`, take lowest) or `Disadvantage [-]` (roll `2d100`, take highest).
-  - **Success:** `roll < targetNumber` (doubles `00–99` = Critical Success; `00` always succeeds).
-  - **Failure:** `roll >= targetNumber` (doubles `00–99` = Critical Failure; `99` always fails).
-- **Automatic Hope Loss & Chained Hope Saves:**
-  - Failing any **Stat Check** or **Save** automatically subtracts `1` from `currentHope` (clamped at `0`).
-  - **Auto Hope Save Triggers:**
-    1. Rolling a **Critical Failure** on a Stat Check or Save (never chained off a Hope Save itself).
-    2. `currentHope` reaching `0`.
-- **Hope Save (`d100 < currentHope`):**
-  - On **Failure** (`roll >= currentHope`): Set `currentHope = Math.min(maxHope, Math.max(currentHope, roll))` and resolve the matching `0–99` **Despair Table** entry (logging quoted titles like `"Clutching Ritual"` as active lasting conditions on the sheet).
-- **Death Save (Body Save at `currentHealth === 0`):**
-  - On **Failure**: Display **Dead** banner (do not lock or wipe the sheet).
-  - On **Success** (`roll < targetNumber`): Set `currentHealth = Math.min(maxHealth, roll)` (or full Health + Hope on `0 — Rebirth`) and resolve the matching `0–74` **Death Table** entry.
+## 6. Roll View: Stat Checks, Saves & Death Saves
+- **Layout:** A **Results** panel at the top of the view, with three primary controls below it: `Stat` | `Save` | `Death`. Each control opens its own dialog.
+- **Empty State (no character created or selected):** Show an initial splash screen (in the style of the Mothership Companion App) that funnels the user to character creation instead of the Results panel and controls.
+- **Resolution (all rolls, `d100` read as `00–99`):**
+  - **Success:** `roll < targetNumber` (`00` always succeeds); **Failure:** `roll >= targetNumber` (`99` always fails).
+  - **Critical:** the tens and ones digits match (`00`, `11`, … `99`); a critical on a success is a Critical Success, on a failure a Critical Failure.
+  - **Advantage [+]:** roll `2d100`, take the lowest. **Disadvantage [-]:** roll `2d100`, take the highest.
+- **Stat Dialog:**
+  - Read-only Stats (`Strength` / `Intellect` / `Will`) rendered in the existing circular badge motif; single-select, exactly one Stat required, `Strength` selected by default.
+  - Optional single-select **Owned Skill**, showing its bonus (`+10` / `+15` / `+20`) added to the target number.
+  - Optional, mutually exclusive **Advantage [+]** / **Disadvantage [-]** (neither selected by default).
+  - Footer controls: `Roll` and `Back`.
+- **Save Dialog:**
+  - Same as the Stat dialog, but selecting from Saves (`Body` / `Mind` / `Spirit`), `Body` selected by default.
+  - Also offers the character's **current Hope** in the same circular badge motif as a selectable target, for Hope Saves.
+  - Skills and Advantage/Disadvantage remain available for all Saves (including Hope Saves) for now, pending a clearer ruling from Alan.
+- **Death Dialog:**
+  - A bespoke control that is mechanically a **Body Save**.
+  - Skills are hidden. Advantage/Disadvantage remain available for now, pending a ruling from Alan.
+  - **On Failure:** Surface a **Dead** result. Do not force any change to the character (no locking, wiping or editing the sheet).
+  - **On Success:** Death Table lookup is deferred to a later task.
+- **Results Display:**
+  - Shows the rolled number, Success/Failure, and a Critical indicator when the tens and ones digits match.
+  - On a failed roll, shows Hope-loss subtext: the standard loss of `1` Hope, **or** the optional "Bit of Hope" rule (lose Hope equal to the roll's ones digit).
+  - Hope is **never** updated automatically on the character sheet; the player applies any loss themselves.
 
 ---
 
@@ -268,7 +275,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 - **Persistent Shell:** Add a top-level navigation container (e.g., MUI `AppBar` or `BottomNavigation` depending on viewport) visible across primary routes.
 - **Routes / Views:**
   - **Characters** *(default route on app load)*: Lands on the saved Characters listing view.
-  - **Dice Roller** *(placeholder)*: Navigation item is rendered and interactive, routing to a minimal stub/empty state (e.g., "Dice Roller coming soon") so layout and routing are already in place for future work (§6).
+  - **Roll**: Navigation item routing to the Roll view (§6).
 - **Navigation Behavior:** Active route is visually indicated; navigating away from an in-progress character creation flow does not silently corrupt saved characters in `localStorage`.
 
 ### Persistence (`localStorage`)

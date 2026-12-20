@@ -61,9 +61,10 @@ describe('navigation', () => {
     const link = (name: string) => screen.getByRole('link', { name })
     expect(link('Characters').getAttribute('aria-current')).toBe('page')
 
-    fireEvent.click(link('Dice Roller'))
-    expect(screen.getByText('Dice Roller coming soon')).toBeTruthy()
-    expect(link('Dice Roller').getAttribute('aria-current')).toBe('page')
+    fireEvent.click(link('Roll'))
+    expect(screen.getByRole('region', { name: 'Results' })).toBeTruthy()
+    for (const name of ['Stat', 'Save', 'Death']) expect(button(name).disabled).toBe(true)
+    expect(link('Roll').getAttribute('aria-current')).toBe('page')
     expect(link('Characters').getAttribute('aria-current')).toBeNull()
   })
 })
@@ -144,7 +145,7 @@ describe('creation draft', () => {
     click('Roll')
     click('Confirm')
     const draft = loadDraft()
-    fireEvent.click(screen.getByRole('link', { name: 'Dice Roller' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Roll' }))
     view.unmount()
 
     renderAt('/characters/new')
