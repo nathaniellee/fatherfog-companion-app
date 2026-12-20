@@ -8,7 +8,7 @@ import { findCharacter } from '../storage/characterStorage'
 import { APP_MAX_WIDTH_PX } from '../theme'
 import { CharacterSummary, DetailList } from './CharacterSummary'
 
-const backToCharacters = (
+const BackToCharactersControl = () => (
   <Button component={Link} to="/characters" variant="outlined" size="large" fullWidth>
     Back to Characters
   </Button>
@@ -28,7 +28,7 @@ export function CharacterDetailView() {
         <Typography sx={{ color: 'text.secondary' }}>
           This character is not saved on this device.
         </Typography>
-        {backToCharacters}
+        <BackToCharactersControl />
       </Stack>
     )
   }
@@ -47,7 +47,7 @@ export function CharacterDetailView() {
             ]}
           />
         }
-        actions={backToCharacters}
+        actions={<BackToCharactersControl />}
       />
     </Box>
   )
