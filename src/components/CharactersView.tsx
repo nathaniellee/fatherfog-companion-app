@@ -142,7 +142,7 @@ export function CharactersView() {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button color="error" onClick={restart}>
+          <Button onClick={restart}>
             Restart
           </Button>
           <Button variant="contained" onClick={openWizard}>
