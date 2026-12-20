@@ -324,7 +324,7 @@ export interface Character {
   id: string
   /** Free text; required (non-blank) to finish creation. */
   name: string
-  /** Free text: a preset from `PRONOUN_PRESETS` or anything the player types. */
+  /** Free text (a `PRONOUN_PRESETS` value or anything typed); required (non-blank) to finish creation. */
   pronouns: string
   classId: ClassId | null
 

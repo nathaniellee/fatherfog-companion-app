@@ -7,6 +7,7 @@ import {
   randomPronouns,
   rollPronouns,
   setName,
+  setPronouns,
 } from './personalDetails'
 import { facesRng, seededRng } from './testing/rng'
 
@@ -49,11 +50,15 @@ describe('personal details completion', () => {
   })
 
   it.each(['', '   ', '\t\n'])('is incomplete for the blank name %j', (name) => {
-    expect(personalDetailsComplete(setName(character(), name))).toBe(false)
+    expect(personalDetailsComplete(setName(setPronouns(character(), 'SHE / HER'), name))).toBe(false)
   })
 
-  it('is complete once a name is entered, without pronouns', () => {
-    expect(personalDetailsComplete(setName(character(), 'Wren'))).toBe(true)
+  it.each(['', '   ', '\t\n'])('is incomplete for the blank pronouns %j', (pronouns) => {
+    expect(personalDetailsComplete(setPronouns(setName(character(), 'Wren'), pronouns))).toBe(false)
+  })
+
+  it('is complete once both name and pronouns are entered', () => {
+    expect(personalDetailsComplete(setPronouns(setName(character(), 'Wren'), 'xe / xem'))).toBe(true)
   })
 
   it('finalizing trims the name and pronouns', () => {
