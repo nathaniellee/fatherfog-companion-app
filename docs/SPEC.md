@@ -289,9 +289,9 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - `createdAt`: ISO 8601 timestamp string.
   - `updatedAt`: ISO 8601 timestamp string (initialized to the same timestamp as `createdAt` when a character is first created, and updated on subsequent edits).
   - `character`: The domain character object produced by the creation workflow (§0–§5).
-- **Save Action:** Activating **Create** at the end of the creation workflow (Step 8, §0) validates required fields (trimmed non-empty Name and Pronouns), trims both values, persists the new character to `localStorage`, clears the in-progress draft state, and navigates to the **Characters listing view** with the newly saved character displayed in the table.
+- **Save Action:** Activating **Create** at the end of the creation workflow (Step 8, §0) validates required fields (trimmed non-empty Name and Pronouns), trims both values, persists the new character to `localStorage`, makes it the active character, clears the in-progress draft state, and navigates to the **Characters listing view** with the newly saved character displayed in the table.
 - **Draft Persistence:** Changes made during the creation wizard are persisted to `fatherfog_character_draft_v1` so the draft survives page refreshes and app restarts. The draft key is cleared when the user commits the character via **Create** or explicitly chooses **Restart** from the Characters listing view.
-- **Active Character:** The character the Roll view (§6) rolls for. Activating a row in the Characters listing view stores that character's `id` as the active ID. It resolves as follows:
+- **Active Character:** The character the Roll view (§6) rolls for. Activating a row in the Characters listing view stores that character's `id` as the active ID, as does completing creation via **Create** (overriding any previously active character). It resolves as follows:
   1. No saved characters: no active character (`null`).
   2. The stored ID matches a saved character: that character.
   3. Otherwise (missing or stale ID): the most recently modified character (`updatedAt` descending).

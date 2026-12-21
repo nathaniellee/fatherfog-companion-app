@@ -7,7 +7,7 @@ import { applyClass, createCharacter } from './domain/creation'
 import { CREATION_STEPS, type CreationDraft, EMPTY_CREATION_DRAFT, createSavedCharacter } from './domain/roster'
 import { constantRng } from './domain/testing/rng'
 import type { Character } from './domain/types'
-import { ACTIVE_CHARACTER_ID_KEY, CHARACTERS_KEY, DRAFT_KEY, loadCharacters, loadDraft, saveDraft } from './storage/characterStorage'
+import { ACTIVE_CHARACTER_ID_KEY, CHARACTERS_KEY, DRAFT_KEY, loadActiveCharacter, loadCharacters, loadDraft, saveDraft } from './storage/characterStorage'
 
 beforeEach(() => localStorage.clear())
 afterEach(() => {
@@ -231,6 +231,16 @@ describe('Create', () => {
       ['Ash', 'SHE / HER'],
       ['Wren', 'xe / xem'],
     ])
+  })
+
+  it('makes the new character active, overriding the previous one', () => {
+    store(['Ash', '2026-01-01'])
+    localStorage.setItem(ACTIVE_CHARACTER_ID_KEY, 'id-Ash')
+    saveDraft(summaryDraft(worker('Wren')))
+    renderAt('/characters/new')
+    click('Create')
+
+    expect(loadActiveCharacter()?.character.name).toBe('Wren')
   })
 
   it('keeps the draft and explains when storage rejects the save', () => {
