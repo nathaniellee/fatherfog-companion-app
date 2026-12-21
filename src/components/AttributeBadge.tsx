@@ -7,6 +7,8 @@ const BADGE_SIZE_PX = 88
 interface AttributeBadgeProps {
   label: string
   value: number | null
+  /** Selection highlight for selectable badges (e.g. roll targets). Omit for a plain badge. */
+  selected?: boolean
   /** Edit mode; the props below only apply to it. Omit for a read-only badge. */
   editing?: boolean
   /** Raw text while editing (may be partial or invalid). */
@@ -21,6 +23,7 @@ interface AttributeBadgeProps {
 export function AttributeBadge({
   label,
   value,
+  selected,
   editing = false,
   draftText = '',
   invalid = false,
@@ -28,7 +31,9 @@ export function AttributeBadge({
   max,
   onDraftTextChange,
 }: AttributeBadgeProps) {
-  const ringColor = invalid ? 'error.main' : value === null ? 'divider' : 'primary.main'
+  const ringColor =
+    invalid ? 'error.main' : value === null || selected === false ? 'divider' : 'primary.main'
+  const labelColor = invalid ? 'error.main' : selected ? 'primary.main' : 'text.secondary'
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, flex: 1 }}>
@@ -39,11 +44,11 @@ export function AttributeBadge({
           borderRadius: '50%',
           border: 3,
           borderColor: ringColor,
-          bgcolor: 'background.default',
+          bgcolor: selected ? 'action.selected' : 'background.default',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          transition: 'border-color 150ms',
+          transition: 'border-color 150ms, background-color 150ms',
         }}
       >
         {editing ? (
@@ -76,7 +81,7 @@ export function AttributeBadge({
       </Box>
       <Typography
         variant="overline"
-        sx={{ lineHeight: 1.2, fontWeight: 700, color: invalid ? 'error.main' : 'text.secondary' }}
+        sx={{ lineHeight: 1.2, fontWeight: 700, color: labelColor }}
       >
         {label}
       </Typography>
