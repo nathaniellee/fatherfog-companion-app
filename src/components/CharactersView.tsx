@@ -21,7 +21,7 @@ import FileDownloadIcon from '@mui/icons-material/FileDownload'
 import { useNavigate } from 'react-router'
 import { getClass } from '../domain/data/classes'
 import { type SavedCharacter, sortByLastUpdated } from '../domain/roster'
-import { clearDraft, loadCharacters, loadDraft } from '../storage/characterStorage'
+import { clearDraft, loadCharacters, loadDraft, saveActiveCharacterId } from '../storage/characterStorage'
 import { TRACKER_MAX_WIDTH_PX } from '../theme'
 
 /** Not implemented yet, so always rendered disabled (docs/SPEC.md §7). */
@@ -82,6 +82,11 @@ export function CharactersView() {
 
   const openWizard = () => navigate('/characters/new')
 
+  const openCharacter = (id: string) => {
+    saveActiveCharacterId(id)
+    navigate(`/characters/${encodeURIComponent(id)}`)
+  }
+
   const startCreating = () => {
     if (loadDraft()) setPromptOpen(true)
     else openWizard()
@@ -118,7 +123,7 @@ export function CharactersView() {
                 <CharacterRow
                   key={saved.id}
                   saved={saved}
-                  onOpen={() => navigate(`/characters/${encodeURIComponent(saved.id)}`)}
+                  onOpen={() => openCharacter(saved.id)}
                 />
               ))}
             </TableBody>

@@ -4,12 +4,15 @@ import { applyClass, createCharacter } from '../domain/creation'
 import { EMPTY_CREATION_DRAFT } from '../domain/roster'
 import { constantRng } from '../domain/testing/rng'
 import {
+  ACTIVE_CHARACTER_ID_KEY,
   CHARACTERS_KEY,
   DRAFT_KEY,
   clearDraft,
   findCharacter,
+  loadActiveCharacter,
   loadCharacters,
   loadDraft,
+  saveActiveCharacterId,
   saveDraft,
   saveNewCharacter,
 } from './characterStorage'
@@ -50,6 +53,26 @@ describe('saved characters', () => {
       throw new DOMException('full', 'QuotaExceededError')
     })
     expect(saveNewCharacter(worker('Wren'))).toBeNull()
+  })
+})
+
+describe('active character', () => {
+  it('stores the id as a plain string and resolves it', () => {
+    expect(loadActiveCharacter()).toBeNull()
+    const first = saveNewCharacter(worker('Wren'))!
+    const second = saveNewCharacter(worker('Ash'))!
+    for (const saved of [first, second]) {
+      saveActiveCharacterId(saved.id)
+      expect(localStorage.getItem(ACTIVE_CHARACTER_ID_KEY)).toBe(saved.id)
+      expect(loadActiveCharacter()).toEqual(saved)
+    }
+  })
+
+  it('ignores a failed write', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    expect(() => saveActiveCharacterId('x')).not.toThrow()
   })
 })
 

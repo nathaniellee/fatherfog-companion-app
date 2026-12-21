@@ -12,11 +12,13 @@ import {
   parseCreationDraft,
   parseRosterEntries,
   parseSavedCharacters,
+  resolveActiveCharacter,
 } from '../domain/roster'
 import type { Character } from '../domain/types'
 
 export const CHARACTERS_KEY = 'fatherfog_characters_v1'
 export const DRAFT_KEY = 'fatherfog_character_draft_v1'
+export const ACTIVE_CHARACTER_ID_KEY = 'fatherfog_active_character_id_v1'
 
 function read(key: string): string | null {
   try {
@@ -51,6 +53,20 @@ export function findCharacter(id: string): SavedCharacter | null {
 export function saveNewCharacter(character: Character): SavedCharacter | null {
   const saved = createSavedCharacter(character, generateId(), new Date())
   return write(CHARACTERS_KEY, [...parseRosterEntries(read(CHARACTERS_KEY)), saved]) ? saved : null
+}
+
+/** The character to roll for, or `null` when none are saved. */
+export function loadActiveCharacter(): SavedCharacter | null {
+  return resolveActiveCharacter(loadCharacters(), read(ACTIVE_CHARACTER_ID_KEY))
+}
+
+/** Stored as a plain string, not JSON. */
+export function saveActiveCharacterId(id: string): void {
+  try {
+    localStorage.setItem(ACTIVE_CHARACTER_ID_KEY, id)
+  } catch {
+    // Storage is full or blocked; the previous or fallback character stays active.
+  }
 }
 
 export function loadDraft(): CreationDraft | null {

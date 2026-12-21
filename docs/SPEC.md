@@ -275,7 +275,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 - **Persistent Shell:** Add a top-level navigation container (e.g., MUI `AppBar` or `BottomNavigation` depending on viewport) visible across primary routes.
 - **Routes / Views:**
   - **Characters** *(default route on app load)*: Lands on the saved Characters listing view.
-  - **Roll**: Navigation item routing to the Roll view (§6).
+  - **Roll**: Navigation item routing to the Roll view (§6). Disabled while there are no saved characters; enabled once at least one exists.
 - **Navigation Behavior:** Active route is visually indicated; navigating away from an in-progress character creation flow does not silently corrupt saved characters in `localStorage`.
 
 ### Persistence (`localStorage`)
@@ -283,6 +283,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 - **Storage Keys:**
   - `fatherfog_characters_v1`: Array of saved character records.
   - `fatherfog_character_draft_v1`: In-progress creation wizard draft state (separate key so draft updates or corruption cannot affect saved characters).
+  - `fatherfog_active_character_id_v1`: `id` of the active character's saved record, stored as a plain string (not JSON).
 - **Saved Record Structure:** Each saved entry wraps the created character data with minimal metadata:
   - `id`: Unique string identifier (e.g., `crypto.randomUUID()`).
   - `createdAt`: ISO 8601 timestamp string.
@@ -290,6 +291,10 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - `character`: The domain character object produced by the creation workflow (§0–§5).
 - **Save Action:** Activating **Create** at the end of the creation workflow (Step 8, §0) validates required fields (trimmed non-empty Name and Pronouns), trims both values, persists the new character to `localStorage`, clears the in-progress draft state, and navigates to the **Characters listing view** with the newly saved character displayed in the table.
 - **Draft Persistence:** Changes made during the creation wizard are persisted to `fatherfog_character_draft_v1` so the draft survives page refreshes and app restarts. The draft key is cleared when the user commits the character via **Create** or explicitly chooses **Restart** from the Characters listing view.
+- **Active Character:** The character the Roll view (§6) rolls for. Activating a row in the Characters listing view stores that character's `id` as the active ID. It resolves as follows:
+  1. No saved characters: no active character (`null`).
+  2. The stored ID matches a saved character: that character.
+  3. Otherwise (missing or stale ID): the most recently modified character (`updatedAt` descending).
 - **Resilience:** Gracefully handle missing keys, empty arrays, or malformed JSON in `localStorage` by falling back to an empty list (for saved characters) or no draft (for the creation wizard) rather than crashing.
 
 ### Characters Listing View (Landing Page)
@@ -303,7 +308,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
     - **Copy** (`ContentCopyIcon`)
     - **Delete** (`DeleteOutlineIcon`)
 - **Interaction & Event Isolation:**
-  - Activating a table row (click, or `Enter`/`Space` for keyboard accessibility) opens that character's **Character Detail View**.
+  - Activating a table row (click, or `Enter`/`Space` for keyboard accessibility) opens that character's **Character Detail View** and makes it the active character.
   - The **Actions** cell (and its disabled icon buttons) must stop event propagation (`e.stopPropagation()`) so clicking or tapping in that area never triggers row navigation.
 
 ### Character Detail View (Read-Only)

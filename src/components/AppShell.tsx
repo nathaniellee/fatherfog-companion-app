@@ -12,14 +12,25 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import CasinoIcon from '@mui/icons-material/Casino'
 import GroupsIcon from '@mui/icons-material/Groups'
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
+import { loadCharacters } from '../storage/characterStorage'
 
 const DESTINATIONS = [
   { to: '/characters', label: 'Characters', Icon: GroupsIcon },
   { to: '/dice', label: 'Roll', Icon: CasinoIcon },
 ] as const
 
+type DestinationPath = (typeof DESTINATIONS)[number]['to']
+
+/** A disabled destination renders as a native disabled button, since a link cannot be disabled. */
+const linkProps = (to: DestinationPath, rollDisabled: boolean) =>
+  to === '/dice' && rollDisabled ? { disabled: true } : { component: NavLink, to }
+
+interface NavigationProps {
+  rollDisabled: boolean
+}
+
 /** Top app bar for `sm+`. `NavLink` sets `aria-current` and the `active` class. */
-function TopNavigation() {
+function TopNavigation({ rollDisabled }: NavigationProps) {
   return (
     <AppBar position="sticky" color="default">
       <Toolbar sx={{ gap: 1 }}>
@@ -28,8 +39,7 @@ function TopNavigation() {
           {DESTINATIONS.map(({ to, label, Icon }) => (
             <Button
               key={to}
-              component={NavLink}
-              to={to}
+              {...linkProps(to, rollDisabled)}
               color="inherit"
               startIcon={<Icon />}
               sx={{
@@ -47,7 +57,7 @@ function TopNavigation() {
 }
 
 /** Thumb-reachable bottom bar for phones. */
-function BottomNavigationBar() {
+function BottomNavigationBar({ rollDisabled }: NavigationProps) {
   const { pathname } = useLocation()
   const active = DESTINATIONS.find(({ to }) => pathname === to || pathname.startsWith(`${to}/`))
   return (
@@ -60,7 +70,14 @@ function BottomNavigationBar() {
     >
       <BottomNavigation showLabels value={active?.to ?? null}>
         {DESTINATIONS.map(({ to, label, Icon }) => (
-          <BottomNavigationAction key={to} component={NavLink} to={to} value={to} label={label} icon={<Icon />} />
+          <BottomNavigationAction
+            key={to}
+            {...linkProps(to, rollDisabled)}
+            value={to}
+            label={label}
+            icon={<Icon />}
+            sx={{ '&.Mui-disabled': { color: 'action.disabled' } }}
+          />
         ))}
       </BottomNavigation>
     </Paper>
@@ -81,13 +98,15 @@ export function AppShell() {
   useScrollToTop()
   const theme = useTheme()
   const wide = useMediaQuery(theme.breakpoints.up('sm'), { noSsr: true })
+  // Re-read on every navigation (`useScrollToTop` subscribes to the location), so creating a character enables Roll.
+  const rollDisabled = loadCharacters().length === 0
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
-      {wide && <TopNavigation />}
+      {wide && <TopNavigation rollDisabled={rollDisabled} />}
       <Box component="main" sx={{ flexGrow: 1, px: 2, py: 3 }}>
         <Outlet />
       </Box>
-      {!wide && <BottomNavigationBar />}
+      {!wide && <BottomNavigationBar rollDisabled={rollDisabled} />}
     </Box>
   )
 }

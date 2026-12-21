@@ -12,9 +12,8 @@ import {
   performRoll,
   skillBonus,
 } from '../domain/roll'
-import { sortByLastUpdated } from '../domain/roster'
-import type { Character, RollOutcome, RollResult, Rng, StatKey } from '../domain/types'
-import { loadCharacters } from '../storage/characterStorage'
+import type { RollOutcome, RollResult, Rng, StatKey } from '../domain/types'
+import { loadActiveCharacter } from '../storage/characterStorage'
 import { APP_MAX_WIDTH_PX } from '../theme'
 import { RollDialog, type RollSelection } from './RollDialog'
 import { STAT_LABELS, formatSigned, ownedSkillLabel } from './labels'
@@ -28,11 +27,6 @@ const OUTCOME_LABELS: Readonly<Record<RollOutcome, string>> = {
   criticalFailure: 'Critical Failure',
 }
 
-/** Stand-in for an "active character" until one can be chosen: the most recently updated save. */
-function loadActiveCharacter(): Character | null {
-  return sortByLastUpdated(loadCharacters())[0]?.character ?? null
-}
-
 interface RollViewProps {
   /** Injected for deterministic tests. */
   rng?: Rng
@@ -43,7 +37,7 @@ interface RollViewProps {
  * Save and Death are disabled placeholders until their dialogs are built.
  */
 export function RollView({ rng = Math.random }: RollViewProps) {
-  const [character] = useState(loadActiveCharacter)
+  const [character] = useState(() => loadActiveCharacter()?.character ?? null)
   const [statDialogOpen, setStatDialogOpen] = useState(false)
   const [result, setResult] = useState<RollResult | null>(null)
 

@@ -113,7 +113,7 @@ describe('RollView Stat roll', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     const results = within(screen.getByRole('region', { name: 'Results' }))
     expect(results.getByText('Failure')).toBeTruthy()
-    expect(results.getByText(/Lose 1 Hope, or 7 Hope/)).toBeTruthy()
+    expect(results.getByText(/Lose 1 Hope, or 7 Bit of Hope/)).toBeTruthy()
   })
 
   it('disables Stat when there is no character', () => {
