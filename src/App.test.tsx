@@ -7,12 +7,13 @@ import { applyClass, createCharacter } from './domain/creation'
 import { CREATION_STEPS, type CreationDraft, EMPTY_CREATION_DRAFT, createSavedCharacter } from './domain/roster'
 import { constantRng } from './domain/testing/rng'
 import type { Character } from './domain/types'
-import { CHARACTERS_KEY, DRAFT_KEY, loadCharacters, loadDraft, saveDraft } from './storage/characterStorage'
+import { ACTIVE_CHARACTER_ID_KEY, CHARACTERS_KEY, DRAFT_KEY, loadActiveCharacter, loadCharacters, loadDraft, saveDraft } from './storage/characterStorage'
 
 beforeEach(() => localStorage.clear())
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 const worker = (name: string, pronouns = 'SHE / HER'): Character => ({
@@ -57,15 +58,29 @@ describe('navigation', () => {
   })
 
   it('marks the active destination and switches views', () => {
+    store(['Wren', '2026-01-01'])
     renderAt('/characters')
     const link = (name: string) => screen.getByRole('link', { name })
     expect(link('Characters').getAttribute('aria-current')).toBe('page')
 
     fireEvent.click(link('Roll'))
     expect(screen.getByRole('region', { name: 'Results' })).toBeTruthy()
-    for (const name of ['Stat', 'Save', 'Death']) expect(button(name).disabled).toBe(true)
     expect(link('Roll').getAttribute('aria-current')).toBe('page')
     expect(link('Characters').getAttribute('aria-current')).toBeNull()
+  })
+
+  it.each([true, false])('disables Roll until a character is saved (wide viewport: %s)', (wide) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }))
+    saveDraft(summaryDraft(worker('Wren')))
+    renderAt('/characters')
+    expect(button('Roll').disabled).toBe(true)
+    expect(screen.queryByRole('link', { name: 'Roll' })).toBeNull()
+
+    click('Create Character')
+    click('Continue')
+    click('Create')
+    fireEvent.click(screen.getByRole('link', { name: 'Roll' }))
+    expect(path()).toBe('/dice')
   })
 })
 
@@ -92,6 +107,23 @@ describe('characters listing', () => {
     renderAt('/characters')
     activate(row('Wren'))
     expect(path()).toBe('/characters/id-Wren')
+    expect(localStorage.getItem(ACTIVE_CHARACTER_ID_KEY)).toBe('id-Wren')
+  })
+
+  it('rolls for the last opened character, even after a reload', () => {
+    const old = worker('Old')
+    const records = [
+      createSavedCharacter({ ...old, stats: { ...old.stats, strength: 71 } }, 'id-Old', new Date('2026-01-01')),
+      createSavedCharacter(worker('New'), 'id-New', new Date('2026-03-01')),
+    ]
+    localStorage.setItem(CHARACTERS_KEY, JSON.stringify(records))
+    const view = renderAt('/characters')
+    fireEvent.click(row('Old'))
+    view.unmount()
+
+    renderAt('/dice')
+    click('Stat')
+    expect(screen.getByRole('radio', { name: 'Strength 71' })).toBeTruthy()
   })
 
   it('disables the actions and never opens the row from their cell', () => {
@@ -131,6 +163,7 @@ describe('character detail', () => {
 
 describe('creation draft', () => {
   it('opens a fresh wizard without a prompt, leaving no draft until something changes', () => {
+    store(['Ash', '2026-01-01']) // Keeps the navigation's Roll a link, distinct from the wizard's Roll button.
     renderAt('/characters')
     click('Create Character')
     expect(path()).toBe('/characters/new')
@@ -141,6 +174,7 @@ describe('creation draft', () => {
   })
 
   it('survives leaving the wizard and a reload', () => {
+    store(['Ash', '2026-01-01'])
     const view = renderAt('/characters/new')
     click('Roll')
     click('Confirm')
@@ -197,6 +231,16 @@ describe('Create', () => {
       ['Ash', 'SHE / HER'],
       ['Wren', 'xe / xem'],
     ])
+  })
+
+  it('makes the new character active, overriding the previous one', () => {
+    store(['Ash', '2026-01-01'])
+    localStorage.setItem(ACTIVE_CHARACTER_ID_KEY, 'id-Ash')
+    saveDraft(summaryDraft(worker('Wren')))
+    renderAt('/characters/new')
+    click('Create')
+
+    expect(loadActiveCharacter()?.character.name).toBe('Wren')
   })
 
   it('keeps the draft and explains when storage rejects the save', () => {

@@ -9,6 +9,7 @@ import {
   createSavedCharacter,
   parseCreationDraft,
   parseSavedCharacters,
+  resolveActiveCharacter,
   sortByLastUpdated,
 } from './roster'
 import { constantRng, seededRng } from './testing/rng'
@@ -40,6 +41,22 @@ describe('sortByLastUpdated', () => {
     ]
     expect(sortByLastUpdated(input).map((s) => s.id)).toEqual(['new', 'mid', 'old'])
     expect(input.map((s) => s.id)).toEqual(['old', 'new', 'mid'])
+  })
+})
+
+describe('resolveActiveCharacter', () => {
+  const roster = [saved('old', '2026-01-01T00:00:00.000Z'), saved('new', '2026-03-01T00:00:00.000Z')]
+
+  it.each([
+    ['the matching character', 'old', 'old'],
+    ['the most recently updated when no id is stored', null, 'new'],
+    ['the most recently updated when the id is stale', 'gone', 'new'],
+  ])('returns %s', (_, activeId, expected) => {
+    expect(resolveActiveCharacter(roster, activeId)?.id).toBe(expected)
+  })
+
+  it('returns null for an empty roster, even with a stored id', () => {
+    expect(resolveActiveCharacter([], 'old')).toBeNull()
   })
 })
 

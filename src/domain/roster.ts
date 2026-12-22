@@ -70,6 +70,17 @@ export function sortByLastUpdated(saved: readonly SavedCharacter[]): SavedCharac
   return [...saved].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
 }
 
+/**
+ * The saved character with `activeId`, else (no ID stored, or a stale one) the
+ * most recently updated. `null` only when there are no saved characters.
+ */
+export function resolveActiveCharacter(
+  saved: readonly SavedCharacter[],
+  activeId: string | null,
+): SavedCharacter | null {
+  return saved.find(({ id }) => id === activeId) ?? sortByLastUpdated(saved)[0] ?? null
+}
+
 // ---------------------------------------------------------------------------
 // Validating stored data
 // ---------------------------------------------------------------------------

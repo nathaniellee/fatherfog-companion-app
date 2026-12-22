@@ -41,7 +41,7 @@ import { finalizePersonalDetails, personalDetailsComplete, rollPronouns, setName
 import { CREATION_STEPS, type CreationDraft, EMPTY_CREATION_DRAFT } from '../domain/roster'
 import { togglePurchasedSkill } from '../domain/skillTree'
 import type { Character, ClassId, CloakColor, Rng, RucksackId, SaveKey, SkillId, StatKey } from '../domain/types'
-import { clearDraft, loadDraft, saveDraft, saveNewCharacter } from '../storage/characterStorage'
+import { clearDraft, loadDraft, saveActiveCharacterId, saveDraft, saveNewCharacter } from '../storage/characterStorage'
 import { APP_MAX_WIDTH_PX, TRACKER_MAX_WIDTH_PX } from '../theme'
 
 const [
@@ -126,11 +126,13 @@ export function CreationWizard() {
   const createFinalCharacter = () => {
     // Navigation is not instant, so a double tap must not save twice.
     if (created.current || !character || !personalDetailsComplete(character)) return
-    if (!saveNewCharacter(finalizePersonalDetails(character))) {
+    const saved = saveNewCharacter(finalizePersonalDetails(character))
+    if (!saved) {
       setSaveFailed(true)
       return
     }
     created.current = true
+    saveActiveCharacterId(saved.id)
     clearDraft()
     navigate('/characters')
   }
