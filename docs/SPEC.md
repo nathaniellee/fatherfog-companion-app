@@ -242,7 +242,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 ---
 
 ## 6. Roll View: Stat Checks, Saves & Death Saves
-- **Layout:** A **Results** panel at the top of the view, with three primary controls below it: `Stat` | `Save` | `Death`. Each control opens its own dialog.
+- **Layout:** A **Results** panel at the top of the view, three primary controls below it (`Stat` | `Save` | `Death`), and a subtle, low-emphasis indicator showing the **active character's name** underneath the controls (e.g., `Rolling as: <Name>` or just the name). Each control opens its own dialog.
 - **Empty State (no character created or selected):** Show an initial splash screen (in the style of the Mothership Companion App) that funnels the user to character creation instead of the Results panel and controls.
 - **Resolution (all rolls, `d100` read as `00–99`):**
   - **Success:** `roll < targetNumber` (`00` always succeeds); **Failure:** `roll >= targetNumber` (`99` always fails).
@@ -251,11 +251,10 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 - **Stat Dialog:**
   - Read-only Stats (`Strength` / `Intellect` / `Will`) rendered in the existing circular badge motif; single-select, exactly one Stat required, `Strength` selected by default.
   - Optional single-select **Owned Skill**, showing its bonus (`+10` / `+15` / `+20`) added to the target number.
-  - Optional, mutually exclusive **Advantage [+]** / **Disadvantage [-]** (neither selected by default).
+  - Optional, mutually exclusive **Advantage** / **Disadvantage**, labeled without the rulebook's `[+]` / `[-]` notation (neither selected by default).
   - Footer controls: `Roll` and `Back`.
 - **Save Dialog:**
-  - Same as the Stat dialog, but selecting from Saves (`Body` / `Mind` / `Spirit`), `Body` selected by default.
-  - Also offers the character's **current Hope** in the same circular badge motif as a selectable target, for Hope Saves.
+  - Mirrors the Stat dialog, replacing Stats with read-only Saves (`Body` / `Mind` / `Spirit`) plus **current Hope** (for Hope Saves) as a **single-select** group of circular badges (`Body` selected by default).
   - Skills and Advantage/Disadvantage remain available for all Saves (including Hope Saves) for now, pending a clearer ruling from Alan.
 - **Death Dialog:**
   - A bespoke control that is mechanically a **Body Save**.

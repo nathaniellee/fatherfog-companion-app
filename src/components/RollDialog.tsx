@@ -91,7 +91,16 @@ function RollDialogBody({
             <Typography id="roll-target-label" variant="overline" component="h3" sx={SECTION_LABEL_SX}>
               Roll against
             </Typography>
-            <Box role="radiogroup" aria-labelledby="roll-target-label" sx={{ display: 'flex', gap: 1 }}>
+            <Box
+              role="radiogroup"
+              aria-labelledby="roll-target-label"
+              sx={{
+                display: 'grid',
+                // Four badges don't fit across a phone, so they wrap to 2×2.
+                gridTemplateColumns: `repeat(${targets.length > 3 ? 2 : targets.length}, 1fr)`,
+                gap: 1,
+              }}
+            >
               {targets.map((target) => {
                 const selected = target.id === targetId
                 return (
@@ -101,7 +110,7 @@ function RollDialogBody({
                     aria-checked={selected}
                     aria-label={`${target.label} ${target.value}`}
                     onClick={() => setTargetId(target.id)}
-                    sx={{ flex: 1, borderRadius: 2, py: 1 }}
+                    sx={{ borderRadius: 2, py: 1 }}
                   >
                     <AttributeBadge label={target.label} value={target.value} selected={selected} />
                   </ButtonBase>
@@ -151,8 +160,8 @@ function RollDialogBody({
             aria-label="Advantage or disadvantage"
             sx={{ '& .MuiToggleButton-root': { letterSpacing: '0.02em', whiteSpace: 'nowrap', px: 1 } }}
           >
-            <ToggleButton value="advantage">Advantage [+]</ToggleButton>
-            <ToggleButton value="disadvantage">Disadvantage [−]</ToggleButton>
+            <ToggleButton value="advantage">Advantage</ToggleButton>
+            <ToggleButton value="disadvantage">Disadvantage</ToggleButton>
           </ToggleButtonGroup>
         </Stack>
       </DialogContent>

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyClass, createCharacter } from '../../domain/creation'
 import { createSavedCharacter } from '../../domain/roster'
 import { constantRng, indicesRng } from '../../domain/testing/rng'
-import { CHARACTERS_KEY } from '../../storage/characterStorage'
+import { ACTIVE_CHARACTER_ID_KEY, CHARACTERS_KEY } from '../../storage/characterStorage'
 import { RollDialog } from '../RollDialog'
 import { RollView } from '../RollView'
 
@@ -15,6 +15,15 @@ const TARGETS = [
   { id: 'intellect', label: 'Intellect', value: 30 },
   { id: 'will', label: 'Will', value: 30 },
 ]
+
+/** Labels of every selected target, skill and modifier in the open dialog. */
+function selections() {
+  const dialog = within(screen.getByRole('dialog'))
+  return [
+    ...dialog.queryAllByRole('radio', { checked: true }).map((el) => el.getAttribute('aria-label')),
+    ...dialog.queryAllByRole('button', { pressed: true }).map((el) => el.textContent),
+  ]
+}
 
 function renderDialog(props: Partial<Parameters<typeof RollDialog>[0]> = {}) {
   const onRoll = vi.fn()
@@ -56,9 +65,9 @@ describe('RollDialog', () => {
     fireEvent.click(btn(/Sneak/))
     expect(btn(/Athletics/).getAttribute('aria-pressed')).toBe('false')
     expect(btn(/Sneak/).getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(btn(/Advantage/))
-    fireEvent.click(btn(/Disadvantage/))
-    expect(btn(/^Advantage/).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(btn(/^Advantage$/))
+    fireEvent.click(btn(/^Disadvantage$/))
+    expect(btn(/^Advantage$/).getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(btn(/^Roll$/))
     expect(onRoll).toHaveBeenCalledWith({ targetId: 'strength', skillId: '1', modifier: 'disadvantage' })
   })
@@ -67,8 +76,8 @@ describe('RollDialog', () => {
     const { onRoll } = renderDialog()
     fireEvent.click(screen.getByRole('button', { name: /Athletics/ }))
     fireEvent.click(screen.getByRole('button', { name: /Athletics/ }))
-    fireEvent.click(screen.getByRole('button', { name: /^Advantage/ }))
-    fireEvent.click(screen.getByRole('button', { name: /^Advantage/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Advantage' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Advantage' }))
     fireEvent.click(screen.getByRole('button', { name: /^Roll$/ }))
     expect(onRoll).toHaveBeenCalledWith({ targetId: 'strength', skillId: null, modifier: 'none' })
   })
@@ -79,6 +88,41 @@ describe('RollDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     expect(onClose).toHaveBeenCalled()
     expect(onRoll).not.toHaveBeenCalled()
+  })
+
+  // Each render builds new `targets` and `skills` arrays, as RollView does.
+  const dialogElement = (open: boolean) => (
+    <RollDialog
+      open={open}
+      title="Stat Check"
+      targets={TARGETS.map((target) => ({ ...target }))}
+      defaultTargetId="strength"
+      skills={[{ id: '0', label: 'Athletics', bonus: 10 }]}
+      onRoll={() => {}}
+      onClose={() => {}}
+    />
+  )
+
+  function selectNonDefaults() {
+    fireEvent.click(screen.getByRole('radio', { name: 'Will 30' }))
+    fireEvent.click(screen.getByRole('button', { name: /Athletics/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Disadvantage' }))
+    expect(selections()).toEqual(['Will 30', 'Athletics+10', 'Disadvantage'])
+  }
+
+  it('resets every selection when reopened, even before the close transition ends', () => {
+    const { rerender } = render(dialogElement(true))
+    selectNonDefaults()
+    rerender(dialogElement(false))
+    rerender(dialogElement(true))
+    expect(selections()).toEqual(['Strength 40'])
+  })
+
+  it('keeps in-progress selections when re-rendered with new targets and skills arrays', () => {
+    const { rerender } = render(dialogElement(true))
+    selectNonDefaults()
+    rerender(dialogElement(true))
+    expect(selections()).toEqual(['Will 30', 'Athletics+10', 'Disadvantage'])
   })
 })
 
@@ -120,5 +164,160 @@ describe('RollView Stat roll', () => {
     localStorage.clear()
     render(<RollView />)
     expect(screen.getByRole('button', { name: 'Stat' }).hasAttribute('disabled')).toBe(true)
+  })
+})
+
+describe('RollView Save roll', () => {
+  // Worker saves are all 30, so give each target a distinct value.
+  const character = {
+    ...applyClass(createCharacter({ id: 'c1', name: 'Wren' }, constantRng(0.45)), 'worker'),
+    saves: { body: 30, mind: 35, spirit: 45 },
+    hope: { current: 60, max: 100 },
+    skills: [{ skillId: 'Athletics' as const, source: 'purchase' as const }],
+  }
+
+  beforeEach(() => {
+    localStorage.setItem(CHARACTERS_KEY, JSON.stringify([createSavedCharacter(character, 'c1', new Date())]))
+  })
+  afterEach(() => localStorage.clear())
+
+  function openSaveDialog(rolls: number[]) {
+    render(<RollView rng={indicesRng(rolls)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  }
+
+  async function rollAndGetResults() {
+    fireEvent.click(screen.getByRole('button', { name: /^Roll$/ }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    return within(screen.getByRole('region', { name: 'Results' }))
+  }
+
+  it('offers the saves and current Hope, with only Body selected by default', () => {
+    openSaveDialog([])
+    const radios = screen.getAllByRole('radio')
+    expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual(['Body 30', 'Mind 35', 'Spirit 45', 'Hope 60'])
+    expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false'])
+  })
+
+  it('rolls against Body by default', async () => {
+    openSaveDialog([29])
+    const results = await rollAndGetResults()
+    expect(results.getByText('29')).toBeTruthy()
+    expect(results.getByText('Success')).toBeTruthy()
+    expect(results.getByText('Body Save · target 30')).toBeTruthy()
+    expect(results.queryByText(/Lose/)).toBeNull()
+  })
+
+  it.each([
+    ['Mind', 35],
+    ['Spirit', 45],
+    ['Hope', 60],
+  ])('rolls against %s when selected', async (label, target) => {
+    openSaveDialog([target - 1])
+    const radio = screen.getByRole('radio', { name: `${label} ${target}` })
+    fireEvent.click(radio)
+    expect(screen.getAllByRole('radio', { checked: true })).toEqual([radio])
+    const results = await rollAndGetResults()
+    expect(results.getByText(`${label} Save · target ${target}`)).toBeTruthy()
+    expect(results.getByText(/Success$/)).toBeTruthy()
+  })
+
+  it.each([
+    ['Body', 40],
+    ['Hope', 70],
+  ])('adds the skill bonus to a %s save', async (label, target) => {
+    openSaveDialog([target - 1])
+    fireEvent.click(screen.getByRole('radio', { name: new RegExp(label) }))
+    fireEvent.click(screen.getByRole('button', { name: /Athletics/ }))
+    const results = await rollAndGetResults()
+    expect(results.getByText(`${label} Save +10 Athletics · target ${target}`)).toBeTruthy()
+    expect(results.getByText('Success')).toBeTruthy()
+  })
+
+  it.each([
+    ['Advantage', '12', 'Success'],
+    ['Disadvantage', '58', 'Failure'],
+  ])('uses the right die with %s', async (modifier, kept, outcome) => {
+    openSaveDialog([58, 12])
+    fireEvent.click(screen.getByRole('button', { name: modifier }))
+    const results = await rollAndGetResults()
+    expect(results.getByText(kept)).toBeTruthy()
+    expect(results.getByText(outcome)).toBeTruthy()
+    expect(results.getByText(`${modifier}: rolled 58 and 12`)).toBeTruthy()
+  })
+
+  it('shows Hope loss on a failed Hope save without changing the saved character', async () => {
+    const before = localStorage.getItem(CHARACTERS_KEY)
+    openSaveDialog([77])
+    fireEvent.click(screen.getByRole('radio', { name: /Hope/ }))
+    const results = await rollAndGetResults()
+    expect(results.getByText('Critical Failure')).toBeTruthy()
+    expect(results.getByText(/Lose 1 Hope, or 7 Bit of Hope/)).toBeTruthy()
+    expect(localStorage.getItem(CHARACTERS_KEY)).toBe(before)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByRole('radio', { name: 'Hope 60' })).toBeTruthy()
+  })
+
+  it.each([
+    ['Mind 35', 'Advantage', 'Back'],
+    ['Hope 60', 'Disadvantage', 'Roll'],
+  ])('resets %s, skill and %s when reopened after %s', async (target, modifier, closeWith) => {
+    openSaveDialog([58, 12])
+    fireEvent.click(screen.getByRole('radio', { name: target }))
+    fireEvent.click(screen.getByRole('button', { name: /Athletics/ }))
+    fireEvent.click(screen.getByRole('button', { name: modifier }))
+    expect(selections()).toEqual([target, 'Athletics+10', modifier])
+    fireEvent.click(screen.getByRole('button', { name: closeWith }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(selections()).toEqual(['Body 30'])
+  })
+
+  it('keeps in-progress selections when the view re-renders, and rolls with them', async () => {
+    const { rerender } = render(<RollView rng={indicesRng([])} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Hope 60' }))
+    fireEvent.click(screen.getByRole('button', { name: /Athletics/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Advantage' }))
+
+    rerender(<RollView rng={indicesRng([58, 12])} />)
+    expect(selections()).toEqual(['Hope 60', 'Athletics+10', 'Advantage'])
+    const results = await rollAndGetResults()
+    expect(results.getByText('Hope Save +10 Athletics · target 70')).toBeTruthy()
+    expect(results.getByText('Advantage: rolled 58 and 12')).toBeTruthy()
+  })
+
+  it('Back closes the dialog without rolling', async () => {
+    openSaveDialog([])
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByText('No rolls yet')).toBeTruthy()
+  })
+
+  it('disables Save when there is no character', () => {
+    localStorage.clear()
+    render(<RollView />)
+    expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true)
+  })
+})
+
+describe('RollView active character name', () => {
+  afterEach(() => localStorage.clear())
+
+  it("displays the active character's name", () => {
+    const saved = [
+      { id: 'c1', name: 'Wren', modified: new Date('2026-01-01') },
+      { id: 'c2', name: 'Moss', modified: new Date('2026-01-02') },
+    ].map(({ id, name, modified }) =>
+      createSavedCharacter(applyClass(createCharacter({ id, name }, constantRng(0.45)), 'worker'), id, modified),
+    )
+    localStorage.setItem(CHARACTERS_KEY, JSON.stringify(saved))
+    // Not the most recently modified, so the fallback character would fail this.
+    localStorage.setItem(ACTIVE_CHARACTER_ID_KEY, 'c1')
+
+    render(<RollView />)
+    expect(screen.getByText('Wren')).toBeTruthy()
+    expect(screen.queryByText('Moss')).toBeNull()
   })
 })
