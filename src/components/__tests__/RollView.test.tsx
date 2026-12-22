@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyClass, createCharacter } from '../../domain/creation'
 import { createSavedCharacter } from '../../domain/roster'
 import { constantRng, indicesRng } from '../../domain/testing/rng'
-import { CHARACTERS_KEY } from '../../storage/characterStorage'
+import { ACTIVE_CHARACTER_ID_KEY, CHARACTERS_KEY } from '../../storage/characterStorage'
 import { RollDialog } from '../RollDialog'
 import { RollView } from '../RollView'
 
@@ -299,5 +299,25 @@ describe('RollView Save roll', () => {
     localStorage.clear()
     render(<RollView />)
     expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true)
+  })
+})
+
+describe('RollView active character name', () => {
+  afterEach(() => localStorage.clear())
+
+  it("displays the active character's name", () => {
+    const saved = [
+      { id: 'c1', name: 'Wren', modified: new Date('2026-01-01') },
+      { id: 'c2', name: 'Moss', modified: new Date('2026-01-02') },
+    ].map(({ id, name, modified }) =>
+      createSavedCharacter(applyClass(createCharacter({ id, name }, constantRng(0.45)), 'worker'), id, modified),
+    )
+    localStorage.setItem(CHARACTERS_KEY, JSON.stringify(saved))
+    // Not the most recently modified, so the fallback character would fail this.
+    localStorage.setItem(ACTIVE_CHARACTER_ID_KEY, 'c1')
+
+    render(<RollView />)
+    expect(screen.getByText('Wren')).toBeTruthy()
+    expect(screen.queryByText('Moss')).toBeNull()
   })
 })

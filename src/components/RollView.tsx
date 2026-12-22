@@ -37,7 +37,8 @@ interface RollViewProps {
 }
 
 /**
- * Roll view (docs/SPEC.md §6): a Results panel above the Stat / Save / Death controls.
+ * Roll view (docs/SPEC.md §6): a Results panel above the Stat / Save / Death controls,
+ * with the active character's name underneath.
  * Death is a disabled placeholder until its dialog is built.
  */
 export function RollView({ rng = Math.random }: RollViewProps) {
@@ -97,6 +98,9 @@ export function RollView({ rng = Math.random }: RollViewProps) {
       </Stack>
       {character && (
         <>
+          <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center', overflowWrap: 'anywhere' }}>
+            {character.name}
+          </Typography>
           <RollDialog
             open={openDialog === 'stat'}
             title="Stat Check"
