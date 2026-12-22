@@ -12,13 +12,17 @@ import {
   performRoll,
   skillBonus,
 } from '../domain/roll'
-import type { RollOutcome, RollResult, Rng, StatKey } from '../domain/types'
+import type { RollOutcome, RollRequest, RollResult, Rng, SaveKey, StatKey } from '../domain/types'
 import { loadActiveCharacter } from '../storage/characterStorage'
 import { APP_MAX_WIDTH_PX } from '../theme'
 import { RollDialog, type RollSelection } from './RollDialog'
-import { STAT_LABELS, formatSigned, ownedSkillLabel } from './labels'
+import { SAVE_LABELS, STAT_LABELS, formatSigned, ownedSkillLabel } from './labels'
 
 const STAT_KEYS: readonly StatKey[] = ['strength', 'intellect', 'will']
+const SAVE_KEYS: readonly SaveKey[] = ['body', 'mind', 'spirit']
+/** Target id for a Hope Save, offered alongside the Saves. */
+const HOPE_TARGET_ID = 'hope'
+const HOPE_LABEL = 'Hope'
 
 const OUTCOME_LABELS: Readonly<Record<RollOutcome, string>> = {
   criticalSuccess: 'Critical Success',
@@ -34,18 +38,33 @@ interface RollViewProps {
 
 /**
  * Roll view (docs/SPEC.md §6): a Results panel above the Stat / Save / Death controls.
- * Save and Death are disabled placeholders until their dialogs are built.
+ * Death is a disabled placeholder until its dialog is built.
  */
 export function RollView({ rng = Math.random }: RollViewProps) {
   const [character] = useState(() => loadActiveCharacter()?.character ?? null)
-  const [statDialogOpen, setStatDialogOpen] = useState(false)
+  const [openDialog, setOpenDialog] = useState<'stat' | 'save' | null>(null)
   const [result, setResult] = useState<RollResult | null>(null)
 
-  function rollStat({ targetId, skillId, modifier }: RollSelection) {
+  const skillOptions = character?.skills.map((skill, index) => ({
+    id: String(index),
+    label: ownedSkillLabel(skill),
+    bonus: getSkill(skill.skillId).bonus,
+  }))
+
+  function roll(target: Pick<RollRequest, 'kind' | 'stat' | 'save'>, { skillId, modifier }: RollSelection) {
     if (!character) return
     const skill = skillId === null ? undefined : character.skills[Number(skillId)]
-    setResult(performRoll(character, { kind: 'stat', stat: targetId as StatKey, skill, modifier }, rng))
-    setStatDialogOpen(false)
+    setResult(performRoll(character, { ...target, skill, modifier }, rng))
+    setOpenDialog(null)
+  }
+
+  function rollStat(selection: RollSelection) {
+    roll({ kind: 'stat', stat: selection.targetId as StatKey }, selection)
+  }
+
+  function rollSave(selection: RollSelection) {
+    const { targetId } = selection
+    roll(targetId === HOPE_TARGET_ID ? { kind: 'hope' } : { kind: 'save', save: targetId as SaveKey }, selection)
   }
 
   return (
@@ -66,10 +85,10 @@ export function RollView({ rng = Math.random }: RollViewProps) {
         )}
       </Paper>
       <Stack direction="row" spacing={1}>
-        <Button variant="contained" fullWidth disabled={!character} onClick={() => setStatDialogOpen(true)}>
+        <Button variant="contained" fullWidth disabled={!character} onClick={() => setOpenDialog('stat')}>
           Stat
         </Button>
-        <Button variant="contained" fullWidth disabled>
+        <Button variant="contained" fullWidth disabled={!character} onClick={() => setOpenDialog('save')}>
           Save
         </Button>
         <Button variant="contained" fullWidth disabled>
@@ -77,26 +96,42 @@ export function RollView({ rng = Math.random }: RollViewProps) {
         </Button>
       </Stack>
       {character && (
-        <RollDialog
-          open={statDialogOpen}
-          title="Stat Check"
-          targets={STAT_KEYS.map((key) => ({ id: key, label: STAT_LABELS[key], value: character.stats[key] }))}
-          defaultTargetId="strength"
-          skills={character.skills.map((skill, index) => ({
-            id: String(index),
-            label: ownedSkillLabel(skill),
-            bonus: getSkill(skill.skillId).bonus,
-          }))}
-          onRoll={rollStat}
-          onClose={() => setStatDialogOpen(false)}
-        />
+        <>
+          <RollDialog
+            open={openDialog === 'stat'}
+            title="Stat Check"
+            targets={STAT_KEYS.map((key) => ({ id: key, label: STAT_LABELS[key], value: character.stats[key] }))}
+            defaultTargetId="strength"
+            skills={skillOptions}
+            onRoll={rollStat}
+            onClose={() => setOpenDialog(null)}
+          />
+          <RollDialog
+            open={openDialog === 'save'}
+            title="Save"
+            targets={[
+              ...SAVE_KEYS.map((key) => ({ id: key, label: SAVE_LABELS[key], value: character.saves[key] })),
+              { id: HOPE_TARGET_ID, label: HOPE_LABEL, value: character.hope.current },
+            ]}
+            defaultTargetId="body"
+            skills={skillOptions}
+            onRoll={rollSave}
+            onClose={() => setOpenDialog(null)}
+          />
+        </>
       )}
     </Stack>
   )
 }
 
+function rollTargetLabel({ kind, stat, save }: RollRequest): string {
+  if (stat) return STAT_LABELS[stat]
+  if (save) return `${SAVE_LABELS[save]} Save`
+  return kind === 'hope' ? `${HOPE_LABEL} Save` : 'Target'
+}
+
 function rollDescription({ request, targetNumber }: RollResult): string {
-  const base = request.stat ? STAT_LABELS[request.stat] : 'Target'
+  const base = rollTargetLabel(request)
   const skill = request.skill ? ` ${formatSigned(skillBonus(request.skill))} ${ownedSkillLabel(request.skill)}` : ''
   return `${base}${skill} · target ${targetNumber}`
 }
@@ -125,7 +160,7 @@ function RollResultDisplay({ result }: { result: RollResult }) {
       </Typography>
       {modifier !== 'none' && (
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {modifier === 'advantage' ? 'Advantage [+]' : 'Disadvantage [−]'}: rolled{' '}
+          {modifier === 'advantage' ? 'Advantage' : 'Disadvantage'}: rolled{' '}
           {result.dice.map(formatD100).join(' and ')}
         </Typography>
       )}
