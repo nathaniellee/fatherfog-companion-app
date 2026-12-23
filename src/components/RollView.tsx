@@ -10,9 +10,19 @@ import {
   formatD100,
   isSuccessOutcome,
   performRoll,
+  rollDeath,
   skillBonus,
 } from '../domain/roll'
-import type { RollOutcome, RollRequest, RollResult, Rng, SaveKey, StatKey } from '../domain/types'
+import type {
+  DeathOutcome,
+  DeathRollResult,
+  RollOutcome,
+  RollRequest,
+  RollResult,
+  Rng,
+  SaveKey,
+  StatKey,
+} from '../domain/types'
 import { loadActiveCharacter } from '../storage/characterStorage'
 import { APP_MAX_WIDTH_PX } from '../theme'
 import { RollDialog, type RollSelection } from './RollDialog'
@@ -39,12 +49,12 @@ interface RollViewProps {
 /**
  * Roll view (docs/SPEC.md §6): a Results panel above the Stat / Save / Death controls,
  * with the active character's name underneath.
- * Death is a disabled placeholder until its dialog is built.
+ * Results are display-only: rolling never changes the saved character.
  */
 export function RollView({ rng = Math.random }: RollViewProps) {
   const [character] = useState(() => loadActiveCharacter()?.character ?? null)
-  const [openDialog, setOpenDialog] = useState<'stat' | 'save' | null>(null)
-  const [result, setResult] = useState<RollResult | null>(null)
+  const [openDialog, setOpenDialog] = useState<'stat' | 'save' | 'death' | null>(null)
+  const [result, setResult] = useState<RollResult | DeathRollResult | null>(null)
 
   const skillOptions = character?.skills.map((skill, index) => ({
     id: String(index),
@@ -55,7 +65,11 @@ export function RollView({ rng = Math.random }: RollViewProps) {
   function roll(target: Pick<RollRequest, 'kind' | 'stat' | 'save'>, { skillId, modifier }: RollSelection) {
     if (!character) return
     const skill = skillId === null ? undefined : character.skills[Number(skillId)]
-    setResult(performRoll(character, { ...target, skill, modifier }, rng))
+    setResult(
+      target.kind === 'death'
+        ? rollDeath(character, { skill, modifier }, rng)
+        : performRoll(character, { ...target, skill, modifier }, rng),
+    )
     setOpenDialog(null)
   }
 
@@ -92,7 +106,7 @@ export function RollView({ rng = Math.random }: RollViewProps) {
         <Button variant="contained" fullWidth disabled={!character} onClick={() => setOpenDialog('save')}>
           Save
         </Button>
-        <Button variant="contained" fullWidth disabled>
+        <Button variant="contained" fullWidth disabled={!character} onClick={() => setOpenDialog('death')}>
           Death
         </Button>
       </Stack>
@@ -122,6 +136,15 @@ export function RollView({ rng = Math.random }: RollViewProps) {
             onRoll={rollSave}
             onClose={() => setOpenDialog(null)}
           />
+          <RollDialog
+            open={openDialog === 'death'}
+            title="Death Save"
+            targets={[{ id: 'body', label: SAVE_LABELS.body, value: character.saves.body }]}
+            defaultTargetId="body"
+            skills={skillOptions}
+            onRoll={(selection) => roll({ kind: 'death' }, selection)}
+            onClose={() => setOpenDialog(null)}
+          />
         </>
       )}
     </Stack>
@@ -131,7 +154,7 @@ export function RollView({ rng = Math.random }: RollViewProps) {
 function rollTargetLabel({ kind, stat, save }: RollRequest): string {
   if (stat) return STAT_LABELS[stat]
   if (save) return `${SAVE_LABELS[save]} Save`
-  return kind === 'hope' ? `${HOPE_LABEL} Save` : 'Target'
+  return kind === 'hope' ? `${HOPE_LABEL} Save` : 'Death Save'
 }
 
 function rollDescription({ request, targetNumber }: RollResult): string {
@@ -140,7 +163,30 @@ function rollDescription({ request, targetNumber }: RollResult): string {
   return `${base}${skill} · target ${targetNumber}`
 }
 
-function RollResultDisplay({ result }: { result: RollResult }) {
+function DeathOutcomeDisplay({ outcome }: { outcome: DeathOutcome }) {
+  if (outcome.dead) {
+    return (
+      <Typography variant="h5" component="p" sx={{ pt: 1, fontWeight: 700, color: 'error.main' }}>
+        Dead
+      </Typography>
+    )
+  }
+  const { healedTo, deathTableEntry } = outcome
+  return (
+    <Stack spacing={0.5} sx={{ pt: 1 }}>
+      <Typography variant="body2">Gain Health up to {healedTo} (the roll, capped at maximum Health).</Typography>
+      <Typography variant="overline" component="p" sx={{ pt: 1, lineHeight: 1.2, color: 'text.secondary' }}>
+        Death’s Price
+      </Typography>
+      <Typography variant="h6" component="p" sx={{ fontWeight: 700 }}>
+        {deathTableEntry.price}
+      </Typography>
+      <Typography variant="body2">{deathTableEntry.effect}</Typography>
+    </Stack>
+  )
+}
+
+function RollResultDisplay({ result }: { result: RollResult | DeathRollResult }) {
   const success = isSuccessOutcome(result.outcome)
   const { modifier } = result.request
 
@@ -168,6 +214,7 @@ function RollResultDisplay({ result }: { result: RollResult }) {
           {result.dice.map(formatD100).join(' and ')}
         </Typography>
       )}
+      {'dead' in result && <DeathOutcomeDisplay outcome={result} />}
       {!success && (
         <Typography variant="body2" sx={{ pt: 1 }}>
           Lose {STANDARD_HOPE_LOSS} Hope, or {bitOfHopeLoss(result.roll)} Bit of Hope.

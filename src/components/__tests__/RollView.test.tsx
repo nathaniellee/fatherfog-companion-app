@@ -302,6 +302,104 @@ describe('RollView Save roll', () => {
   })
 })
 
+describe('RollView Death roll', () => {
+  const character = {
+    ...applyClass(createCharacter({ id: 'c1', name: 'Wren' }, constantRng(0.45)), 'worker'),
+    saves: { body: 30, mind: 35, spirit: 45 },
+    health: { current: 0, max: 25 },
+    skills: [{ skillId: 'Athletics' as const, source: 'purchase' as const }],
+  }
+  let before: string
+
+  beforeEach(() => {
+    before = JSON.stringify([createSavedCharacter(character, 'c1', new Date())])
+    localStorage.setItem(CHARACTERS_KEY, before)
+  })
+  afterEach(() => localStorage.clear())
+
+  function openDeathDialog(rolls: number[]) {
+    render(<RollView rng={indicesRng(rolls)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Death' }))
+  }
+
+  async function rollAndGetResults() {
+    fireEvent.click(screen.getByRole('button', { name: /^Roll$/ }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    return within(screen.getByRole('region', { name: 'Results' }))
+  }
+
+  it('shows Body as a read-only badge with optional skill and modifier controls', () => {
+    openDeathDialog([])
+    const dialog = within(screen.getByRole('dialog', { name: 'Death Save' }))
+    expect(dialog.getByLabelText('Body: 30')).toBeTruthy()
+    expect(dialog.queryAllByRole('radio')).toEqual([])
+    expect(dialog.getAllByRole('button').map((el) => el.textContent)).toEqual([
+      'Athletics+10',
+      'Advantage',
+      'Disadvantage',
+      'Back',
+      'Roll',
+    ])
+    expect(selections()).toEqual([])
+  })
+
+  it('shows the Health gain and Death Table entry on success, without changing the saved character', async () => {
+    openDeathDialog([12])
+    const results = await rollAndGetResults()
+    expect(results.getByText('12')).toBeTruthy()
+    expect(results.getByText('Success')).toBeTruthy()
+    expect(results.getByText('Death Save · target 30')).toBeTruthy()
+    expect(results.getByText(/Gain Health up to 12 /)).toBeTruthy()
+    expect(results.getByText('An Organ')).toBeTruthy()
+    expect(results.getByText(/Death holds a small organ/)).toBeTruthy()
+    expect(results.queryByText('Dead')).toBeNull()
+    expect(results.queryByText(/Lose 1 Hope/)).toBeNull()
+    expect(localStorage.getItem(CHARACTERS_KEY)).toBe(before)
+  })
+
+  it('caps the Health gain at maximum Health', async () => {
+    openDeathDialog([28])
+    const results = await rollAndGetResults()
+    expect(results.getByText(/Gain Health up to 25 /)).toBeTruthy()
+    expect(results.getByText('Nose')).toBeTruthy()
+  })
+
+  it('shows Dead and Hope loss on failure, without changing the saved character', async () => {
+    openDeathDialog([77])
+    const results = await rollAndGetResults()
+    expect(results.getByText('Critical Failure')).toBeTruthy()
+    expect(results.getByText('Dead')).toBeTruthy()
+    expect(results.getByText(/Lose 1 Hope, or 7 Bit of Hope/)).toBeTruthy()
+    expect(results.queryByText(/Gain Health/)).toBeNull()
+    expect(results.queryByText('Death’s Price')).toBeNull()
+    expect(localStorage.getItem(CHARACTERS_KEY)).toBe(before)
+  })
+
+  it('applies the selected skill and modifier', async () => {
+    openDeathDialog([58, 35])
+    fireEvent.click(screen.getByRole('button', { name: /Athletics/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Advantage' }))
+    const results = await rollAndGetResults()
+    expect(results.getByText('Death Save +10 Athletics · target 40')).toBeTruthy()
+    expect(results.getByText('Advantage: rolled 58 and 35')).toBeTruthy()
+    expect(results.getByText('Left Foot')).toBeTruthy()
+  })
+
+  it('does not show death results for an ordinary failed Body Save', async () => {
+    render(<RollView rng={indicesRng([47])} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const results = await rollAndGetResults()
+    expect(results.getByText('Failure')).toBeTruthy()
+    expect(results.queryByText('Dead')).toBeNull()
+  })
+
+  it('disables Death when there is no character', () => {
+    localStorage.clear()
+    render(<RollView />)
+    expect(screen.getByRole('button', { name: 'Death' }).hasAttribute('disabled')).toBe(true)
+  })
+})
+
 describe('RollView active character name', () => {
   afterEach(() => localStorage.clear())
 

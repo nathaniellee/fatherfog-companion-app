@@ -38,9 +38,10 @@ export interface RollSelection {
 export interface RollDialogProps {
   open: boolean
   title: string
+  /** A single target is shown as a read-only badge (e.g. Body for Death Saves). */
   targets: readonly RollTargetOption[]
   defaultTargetId: string
-  /** Omit to hide the skills section entirely (e.g. Death Saves). */
+  /** Omit to hide the skills section entirely. */
   skills?: readonly RollSkillOption[]
   onRoll: (selection: RollSelection) => void
   onClose: () => void
@@ -91,32 +92,39 @@ function RollDialogBody({
             <Typography id="roll-target-label" variant="overline" component="h3" sx={SECTION_LABEL_SX}>
               Roll against
             </Typography>
-            <Box
-              role="radiogroup"
-              aria-labelledby="roll-target-label"
-              sx={{
-                display: 'grid',
-                // Four badges don't fit across a phone, so they wrap to 2×2.
-                gridTemplateColumns: `repeat(${targets.length > 3 ? 2 : targets.length}, 1fr)`,
-                gap: 1,
-              }}
-            >
-              {targets.map((target) => {
-                const selected = target.id === targetId
-                return (
-                  <ButtonBase
-                    key={target.id}
-                    role="radio"
-                    aria-checked={selected}
-                    aria-label={`${target.label} ${target.value}`}
-                    onClick={() => setTargetId(target.id)}
-                    sx={{ borderRadius: 2, py: 1 }}
-                  >
-                    <AttributeBadge label={target.label} value={target.value} selected={selected} />
-                  </ButtonBase>
-                )
-              })}
-            </Box>
+            {targets.length === 1 ? (
+              // Nothing to choose between, so the badge is read-only.
+              <Box sx={{ display: 'flex', py: 1 }}>
+                <AttributeBadge label={targets[0].label} value={targets[0].value} />
+              </Box>
+            ) : (
+              <Box
+                role="radiogroup"
+                aria-labelledby="roll-target-label"
+                sx={{
+                  display: 'grid',
+                  // Four badges don't fit across a phone, so they wrap to 2×2.
+                  gridTemplateColumns: `repeat(${targets.length > 3 ? 2 : targets.length}, 1fr)`,
+                  gap: 1,
+                }}
+              >
+                {targets.map((target) => {
+                  const selected = target.id === targetId
+                  return (
+                    <ButtonBase
+                      key={target.id}
+                      role="radio"
+                      aria-checked={selected}
+                      aria-label={`${target.label} ${target.value}`}
+                      onClick={() => setTargetId(target.id)}
+                      sx={{ borderRadius: 2, py: 1 }}
+                    >
+                      <AttributeBadge label={target.label} value={target.value} selected={selected} />
+                    </ButtonBase>
+                  )
+                })}
+              </Box>
+            )}
           </Stack>
 
           {skills && (

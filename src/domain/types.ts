@@ -306,6 +306,27 @@ export interface RollResult {
   outcome: RollOutcome
 }
 
+/** A row of the Death Table, matching rolls `min–max` inclusive. */
+export interface DeathTableEntry {
+  min: number
+  max: number
+  /** What Death takes (the row's title). */
+  price: string
+  effect: string
+}
+
+/** What a Death Save means for the character; the player applies it themselves. */
+export type DeathOutcome =
+  | { dead: true }
+  | {
+      dead: false
+      /** Health the character recovers to: the roll, capped at maximum Health. */
+      healedTo: number
+      deathTableEntry: DeathTableEntry
+    }
+
+export type DeathRollResult = RollResult & DeathOutcome
+
 /** A lasting condition from the Despair (0–99) or Death (0–74) table. */
 export interface Condition {
   source: 'despair' | 'death'
