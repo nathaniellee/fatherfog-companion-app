@@ -140,13 +140,12 @@ describe('characters listing', () => {
 })
 
 describe('character detail', () => {
-  it('shows the saved character read-only with a way back', () => {
+  it('shows the saved character with a way back', () => {
     store(['Wren', '2026-01-01'])
     renderAt('/characters/id-Wren')
     expect(screen.getByText('Wren')).toBeTruthy()
     expect(screen.getByText('SHE / HER')).toBeTruthy()
-    expect(screen.getByLabelText('Strength: 40')).toBeTruthy()
-    expect(screen.queryByRole('textbox')).toBeNull()
+    expect((screen.getByRole('textbox', { name: 'Strength' }) as HTMLInputElement).value).toBe('40')
     expect(screen.queryByRole('button', { name: 'Create' })).toBeNull()
 
     fireEvent.click(screen.getByRole('link', { name: 'Back to Characters' }))

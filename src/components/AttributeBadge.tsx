@@ -1,6 +1,8 @@
 import Box from '@mui/material/Box'
 import InputBase from '@mui/material/InputBase'
 import Typography from '@mui/material/Typography'
+import { NUMBER_ENTRY_SURFACE_SX } from '../theme'
+import { NumberEntry } from './NumberEntry'
 
 const BADGE_SIZE_PX = 88
 
@@ -17,6 +19,8 @@ interface AttributeBadgeProps {
   min?: number
   max?: number
   onDraftTextChange?: (text: string) => void
+  /** Makes the value editable in place, committing whole numbers. Unrelated to `editing`. */
+  onCommit?: (value: number) => void
 }
 
 /** Circular stat/save badge; shows `—` until a value exists, or a numeric input in edit mode. */
@@ -30,9 +34,11 @@ export function AttributeBadge({
   min,
   max,
   onDraftTextChange,
+  onCommit,
 }: AttributeBadgeProps) {
   const ringColor =
     invalid ? 'error.main' : value === null || selected === false ? 'divider' : 'primary.main'
+  const editableInPlace = onCommit !== undefined && value !== null
   const labelColor = invalid ? 'error.main' : selected ? 'primary.main' : 'text.secondary'
 
   return (
@@ -49,9 +55,17 @@ export function AttributeBadge({
           alignItems: 'center',
           justifyContent: 'center',
           transition: 'border-color 150ms, background-color 150ms',
+          ...(editableInPlace && NUMBER_ENTRY_SURFACE_SX),
         }}
       >
-        {editing ? (
+        {editableInPlace ? (
+          <NumberEntry
+            label={label}
+            value={value}
+            onCommit={onCommit}
+            sx={{ height: '100%', borderRadius: '50%', fontSize: 32 }}
+          />
+        ) : editing ? (
           <InputBase
             value={draftText}
             onChange={(e) => onDraftTextChange?.(e.target.value)}

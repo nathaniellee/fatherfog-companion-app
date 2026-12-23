@@ -154,12 +154,14 @@ const CHARACTER_GUARDS: Record<keyof Character, Guard> = {
 
 const isCharacter = shape(CHARACTER_GUARDS)
 
-const isSavedCharacter = shape({
+const savedCharacterGuard = shape({
   id: isString,
   createdAt: isTimestamp,
   updatedAt: isTimestamp,
   character: isCharacter,
 })
+
+export const isSavedCharacter = (value: unknown): value is SavedCharacter => savedCharacterGuard(value)
 
 const isCreationDraft = shape({
   activeStep: (value) =>
@@ -186,7 +188,7 @@ export function parseRosterEntries(raw: string | null): unknown[] {
 
 /** The readable saved characters; malformed entries are skipped. */
 export function parseSavedCharacters(raw: string | null): SavedCharacter[] {
-  return parseRosterEntries(raw).filter(isSavedCharacter) as SavedCharacter[]
+  return parseRosterEntries(raw).filter(isSavedCharacter)
 }
 
 /** The stored draft, or `null` when missing, malformed, or not resumable at its step. */

@@ -6,6 +6,7 @@ import { SAVE_KEYS, STAT_KEYS } from '../domain/creation'
 import { getClass } from '../domain/data/classes'
 import { getBrooch, getTrinket } from '../domain/data/flavor'
 import { inventoryItemLabel } from '../domain/equipment'
+import type { NumericField } from '../domain/numericFields'
 import type { Character } from '../domain/types'
 import { AttributeBadge } from './AttributeBadge'
 import { ClassTraitList } from './ClassTraitList'
@@ -65,25 +66,35 @@ interface CharacterSummaryProps {
   identity: ReactNode
   /** Footer controls. */
   actions: ReactNode
+  /** Makes the Stats, Saves and Vitals editable in place. Omit for a read-only sheet. */
+  onEditNumber?: (field: NumericField, value: number) => void
 }
 
-/** Read-only character sheet shared by the wizard's Summary step and the detail view. */
-export function CharacterSummary({ title, character, identity, actions }: CharacterSummaryProps) {
+/** Character sheet shared by the wizard's Summary step and the detail view. */
+export function CharacterSummary({ title, character, identity, actions, onEditNumber }: CharacterSummaryProps) {
   const cls = character.classId ? getClass(character.classId) : null
+  const commit = (field: NumericField) => onEditNumber && ((value: number) => onEditNumber(field, value))
 
   return (
     <Paper variant="outlined" sx={{ p: 2.5 }}>
       <Stack spacing={4}>
-        <Typography variant="h6" component="h2">
-          {title}
-        </Typography>
+        <Stack spacing={0.5}>
+          <Typography variant="h6" component="h2">
+            {title}
+          </Typography>
+          {onEditNumber && (
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              Tap a Stat, Save or Vital to change it.
+            </Typography>
+          )}
+        </Stack>
 
         <SummarySection title="Name & Pronouns">{identity}</SummarySection>
 
         <SummarySection title="Stats">
           <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
             {STAT_KEYS.map((key) => (
-              <AttributeBadge key={key} label={STAT_LABELS[key]} value={character.stats[key]} />
+              <AttributeBadge key={key} label={STAT_LABELS[key]} value={character.stats[key]} onCommit={commit(key)} />
             ))}
           </Stack>
         </SummarySection>
@@ -91,7 +102,7 @@ export function CharacterSummary({ title, character, identity, actions }: Charac
         <SummarySection title="Saves">
           <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
             {SAVE_KEYS.map((key) => (
-              <AttributeBadge key={key} label={SAVE_LABELS[key]} value={character.saves[key]} />
+              <AttributeBadge key={key} label={SAVE_LABELS[key]} value={character.saves[key]} onCommit={commit(key)} />
             ))}
           </Stack>
         </SummarySection>
@@ -102,8 +113,21 @@ export function CharacterSummary({ title, character, identity, actions }: Charac
         </SummarySection>
 
         <SummarySection title="Vitals">
-          <SplitPill label="Health" pool={character.health} />
-          <SplitPill label="Hope" pool={character.hope} />
+          <SplitPill
+            label="Health"
+            pool={character.health}
+            onCommit={
+              onEditNumber &&
+              ((part, value) => onEditNumber(part === 'max' ? 'maxHealth' : 'currentHealth', value))
+            }
+          />
+          <SplitPill
+            label="Hope"
+            pool={character.hope}
+            onCommit={
+              onEditNumber && ((part, value) => onEditNumber(part === 'max' ? 'maxHope' : 'currentHope', value))
+            }
+          />
         </SummarySection>
 
         <SummarySection title="Skills">
