@@ -1,5 +1,4 @@
 import Button from '@mui/material/Button'
-import TextField from '@mui/material/TextField'
 import { personalDetailsComplete } from '../domain/personalDetails'
 import type { Character } from '../domain/types'
 import { CharacterSummary } from './CharacterSummary'
@@ -24,26 +23,10 @@ export function SummaryStep({
     <CharacterSummary
       title="Summary & Review"
       character={character}
-      identity={
-        <>
-          <TextField
-            label="Name"
-            required
-            fullWidth
-            autoComplete="off"
-            value={character.name}
-            onChange={(event) => onChangeName(event.target.value)}
-          />
-          <TextField
-            label="Pronouns"
-            required
-            fullWidth
-            autoComplete="off"
-            value={character.pronouns}
-            onChange={(event) => onChangePronouns(event.target.value)}
-          />
-        </>
-      }
+      onEditName={onChangeName}
+      onEditPronouns={onChangePronouns}
+      // Live, so the draft is never behind what is on screen and Create reacts to a blank field.
+      editIdentityLive
       actions={
         <>
           <Button size="large" onClick={onBack} sx={{ flexShrink: 0 }}>

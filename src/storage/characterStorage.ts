@@ -9,6 +9,7 @@ import {
   type CreationDraft,
   type SavedCharacter,
   createSavedCharacter,
+  isSavedCharacter,
   parseCreationDraft,
   parseRosterEntries,
   parseSavedCharacters,
@@ -53,6 +54,27 @@ export function findCharacter(id: string): SavedCharacter | null {
 export function saveNewCharacter(character: Character): SavedCharacter | null {
   const saved = createSavedCharacter(character, generateId(), new Date())
   return write(CHARACTERS_KEY, [...parseRosterEntries(read(CHARACTERS_KEY)), saved]) ? saved : null
+}
+
+/**
+ * Replaces the character in the record with this `id` and refreshes its
+ * `updatedAt`; every other entry, readable or not, is written back untouched.
+ * An updater function receives the currently stored character. Returns the
+ * updated record, or `null` if there is no such record or it could not be stored.
+ */
+export function updateCharacter(
+  id: string,
+  update: Character | ((character: Character) => Character),
+): SavedCharacter | null {
+  const entries = parseRosterEntries(read(CHARACTERS_KEY))
+  const saved = entries.filter(isSavedCharacter).find((entry) => entry.id === id)
+  if (!saved) return null
+  const updated: SavedCharacter = {
+    ...saved,
+    updatedAt: new Date().toISOString(),
+    character: typeof update === 'function' ? update(saved.character) : update,
+  }
+  return write(CHARACTERS_KEY, entries.map((entry) => (entry === saved ? updated : entry))) ? updated : null
 }
 
 /** The character to roll for, or `null` when none are saved. */

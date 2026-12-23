@@ -15,12 +15,16 @@ import {
   saveActiveCharacterId,
   saveDraft,
   saveNewCharacter,
+  updateCharacter,
 } from './characterStorage'
 
 const worker = (name: string) => applyClass(createCharacter({ id: 'c1', name }, constantRng(0.45)), 'worker')
 
 beforeEach(() => localStorage.clear())
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
 
 describe('saved characters', () => {
   it('appends records with unique ids and matching timestamps', () => {
@@ -53,6 +57,52 @@ describe('saved characters', () => {
       throw new DOMException('full', 'QuotaExceededError')
     })
     expect(saveNewCharacter(worker('Wren'))).toBeNull()
+  })
+})
+
+describe('updateCharacter', () => {
+  const stored = () => JSON.parse(localStorage.getItem(CHARACTERS_KEY)!)
+
+  /** Two characters around an unreadable entry, saved at `CREATED`; the clock then moves to `EDITED`. */
+  const CREATED = '2026-01-01T00:00:00.000Z'
+  const EDITED = '2026-02-01T00:00:00.000Z'
+  const seed = () => {
+    vi.useFakeTimers({ now: new Date(CREATED) })
+    const wren = saveNewCharacter(worker('Wren'))!
+    localStorage.setItem(CHARACTERS_KEY, JSON.stringify([wren, { future: 'record' }]))
+    const ash = saveNewCharacter(worker('Ash'))!
+    vi.setSystemTime(new Date(EDITED))
+    return { wren, ash }
+  }
+
+  it('updates the matching record and its updatedAt, preserving every other entry', () => {
+    const { wren, ash } = seed()
+    const updated = updateCharacter(ash.id, (c) => ({ ...c, coin: 7 }))
+
+    expect(updated).toEqual({ ...ash, updatedAt: EDITED, character: { ...ash.character, coin: 7 } })
+    expect(stored()).toEqual([wren, { future: 'record' }, updated])
+  })
+
+  it('accepts a replacement character', () => {
+    const { wren } = seed()
+    updateCharacter(wren.id, worker('Robin'))
+    expect(findCharacter(wren.id)).toEqual({ ...wren, updatedAt: EDITED, character: worker('Robin') })
+  })
+
+  it('changes nothing for an unknown id', () => {
+    seed()
+    const before = stored()
+    expect(updateCharacter('nope', worker('Robin'))).toBeNull()
+    expect(stored()).toEqual(before)
+  })
+
+  it('reports a failed write, keeping the stored record', () => {
+    const { wren } = seed()
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    expect(updateCharacter(wren.id, worker('Robin'))).toBeNull()
+    expect(findCharacter(wren.id)).toEqual(wren)
   })
 })
 
