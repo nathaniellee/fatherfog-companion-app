@@ -9,6 +9,7 @@ import {
   resolveOutcome,
   rollD100,
   rollD100Dice,
+  rollDeath,
   selectDie,
   targetNumber,
 } from './roll'
@@ -93,6 +94,77 @@ describe('targetNumber / performRoll', () => {
     const result = performRoll(c, { kind: 'stat', stat: 'strength', modifier: 'advantage' }, indicesRng([55, 33]))
     expect(result).toMatchObject({ dice: [55, 33], roll: 33, targetNumber: 40, outcome: 'criticalSuccess' })
     expect(c).toEqual(before)
+  })
+})
+
+describe('rollDeath', () => {
+  const athletics = { skillId: 'Athletics', source: 'purchase' } as const
+
+  it('rolls against Body; success gives the recovered Health and Death Table entry', () => {
+    const c = worker()
+    const before = structuredClone(c)
+    const result = rollDeath(c, { modifier: 'none' }, indicesRng([29]))
+    expect(result).toMatchObject({
+      roll: 29,
+      targetNumber: c.saves.body,
+      outcome: 'success',
+      dead: false,
+      healedTo: 29,
+      deathTableEntry: { price: 'Flayed Flesh' },
+    })
+    expect(c).toEqual(before)
+  })
+
+  it('adds the skill bonus to the Body target', () => {
+    const c = worker()
+    expect(rollDeath(c, { modifier: 'none' }, indicesRng([35]))).toMatchObject({ targetNumber: 30, dead: true })
+    expect(rollDeath(c, { modifier: 'none', skill: athletics }, indicesRng([35]))).toMatchObject({
+      targetNumber: 40,
+      dead: false,
+    })
+  })
+
+  it('caps recovered Health at maximum Health without changing the table row', () => {
+    const c = { ...worker(), health: { current: 0, max: 20 } }
+    expect(rollDeath(c, { modifier: 'none' }, indicesRng([28]))).toMatchObject({
+      healedTo: 20,
+      deathTableEntry: { price: 'Nose' },
+    })
+  })
+
+  it('flags failure as dead, with no Health or Death Table entry', () => {
+    const result = rollDeath(worker(), { modifier: 'none' }, indicesRng([30]))
+    expect(result).toMatchObject({ outcome: 'failure', dead: true })
+    expect(result).not.toHaveProperty('healedTo')
+    expect(result).not.toHaveProperty('deathTableEntry')
+  })
+
+  it('always survives 00 and always dies on 99', () => {
+    const withBody = (body: number) => ({ ...worker(), saves: { body, mind: 30, spirit: 30 } })
+    expect(rollDeath(withBody(0), { modifier: 'none' }, indicesRng([0]))).toMatchObject({
+      dead: false,
+      deathTableEntry: { price: 'Rebirth' },
+    })
+    expect(rollDeath(withBody(150), { modifier: 'none' }, indicesRng([99])).dead).toBe(true)
+  })
+
+  it('detects criticals on success and failure', () => {
+    expect(rollDeath(worker(), { modifier: 'none' }, indicesRng([22])).outcome).toBe('criticalSuccess')
+    expect(rollDeath(worker(), { modifier: 'none' }, indicesRng([44])).outcome).toBe('criticalFailure')
+  })
+
+  it('keeps the lowest die with advantage and the highest with disadvantage', () => {
+    expect(rollDeath(worker(), { modifier: 'advantage' }, indicesRng([58, 12]))).toMatchObject({
+      dice: [58, 12],
+      roll: 12,
+      dead: false,
+      deathTableEntry: { price: 'An Organ' },
+    })
+    expect(rollDeath(worker(), { modifier: 'disadvantage' }, indicesRng([12, 58]))).toMatchObject({
+      dice: [12, 58],
+      roll: 58,
+      dead: true,
+    })
   })
 })
 

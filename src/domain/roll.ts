@@ -1,9 +1,19 @@
 /**
  * d100 roll resolution (docs/SPEC.md §6). Every d100 is read as `00–99`.
  */
+import { lookupDeathTable } from './data/deathTable'
 import { getSkill } from './data/skills'
 import { rollIndex } from './dice'
-import type { Character, OwnedSkill, RollModifier, RollOutcome, RollRequest, RollResult, Rng } from './types'
+import type {
+  Character,
+  DeathRollResult,
+  OwnedSkill,
+  RollModifier,
+  RollOutcome,
+  RollRequest,
+  RollResult,
+  Rng,
+} from './types'
 
 /** Standard Hope lost on a failed roll. */
 export const STANDARD_HOPE_LOSS = 1
@@ -78,6 +88,25 @@ export function performRoll(character: Character, request: RollRequest, rng: Rng
   const roll = selectDie(dice, request.modifier)
   const target = targetNumber(character, request)
   return { request, dice, roll, targetNumber: target, outcome: resolveOutcome(roll, target) }
+}
+
+/**
+ * Rolls a Death Save: a Body Save where failure means death, and success recovers
+ * Health at a price from the Death Table. Never changes the character.
+ */
+export function rollDeath(
+  character: Character,
+  options: Pick<RollRequest, 'skill' | 'modifier'>,
+  rng: Rng = Math.random,
+): DeathRollResult {
+  const result = performRoll(character, { ...options, kind: 'death' }, rng)
+  if (!isSuccessOutcome(result.outcome)) return { ...result, dead: true }
+  return {
+    ...result,
+    dead: false,
+    healedTo: Math.min(result.roll, character.health.max),
+    deathTableEntry: lookupDeathTable(result.roll),
+  }
 }
 
 /** Optional "Bit of Hope" rule: a failure loses Hope equal to the roll's ones digit. */
