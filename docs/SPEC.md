@@ -314,8 +314,24 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - Activating a table row (click, or `Enter`/`Space` for keyboard accessibility) opens that character's **Character Detail View** and makes it the active character.
   - The **Actions** cell (and its disabled icon buttons) must stop event propagation (`e.stopPropagation()`) so clicking or tapping in that area never triggers row navigation.
 
-### Character Detail View (Read-Only)
+### Character Detail View (Editable)
 - **Shared Layout:** Reuse the structure and visual presentation of the creation workflow's Summary screen (Step 8, §0: Stats/Saves circular badges, Class traits, Vitals, Skills plain text, Equipment rucksack & coin value) to minimize duplication.
-- **Read-Only Mode:** When opened from the Characters listing view, the summary view renders entirely read-only (including Name and Pronouns as plain text rather than inputs, and the creation workflow's Back / Create buttons are replaced with a navigation control returning to the Characters listing view).
+- **Navigation:** Replace the creation workflow's `Back` / `Create` buttons with a navigation control returning to the Characters listing view.
 - **Missing Record Handling:** If a user navigates directly to a character ID that does not exist in `localStorage`, show a clean "Character not found" state with a link back to the Characters listing view.
-  
+- **In-Place Editing (Phase 1 — Numeric Fields):**
+  - Users can edit the following numeric values directly on the saved character:
+    - **Stats:** `strength`, `intellect`, `will`
+    - **Saves:** `body`, `mind`, `spirit`
+    - **Vitals:** `currentHealth`, `maxHealth`, `currentHope`, `maxHope`
+  - **Persistence:** Valid edits persist immediately to `localStorage` (`fatherfog_characters_v1`) and update the record's `updatedAt` ISO timestamp (re-sorting the Characters listing view accordingly).
+  - **Bounds & Validation:**
+    - Values must be integers; reject or ignore non-integer / empty submissions without corrupting saved state.
+    - Minimum value for all numeric fields is `0`.
+    - **Health Coupling:**
+      - `currentHealth` is clamped to `[0, maxHealth]`.
+      - Editing `maxHealth` directly clamps `currentHealth` down if `currentHealth > maxHealth`.
+      - Editing `strength` recalculates `maxHealth` to match the new `strength` and clamps `currentHealth` down if `currentHealth > maxHealth` (no temporary HP).
+    - **Hope Coupling:**
+      - `currentHope` is clamped to `[0, maxHope]`.
+      - Editing `maxHope` directly clamps `currentHope` down if `currentHope > maxHope`.
+  - **Read-Only Remainder (for now):** Name, Pronouns, Class, Skills, and Equipment remain read-only until later editing phases.
