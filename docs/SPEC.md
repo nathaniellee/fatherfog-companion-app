@@ -257,10 +257,14 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - Mirrors the Stat dialog, replacing Stats with read-only Saves (`Body` / `Mind` / `Spirit`) plus **current Hope** (for Hope Saves) as a **single-select** group of circular badges (`Body` selected by default).
   - Skills and Advantage/Disadvantage remain available for all Saves (including Hope Saves) for now, pending a clearer ruling from Alan.
 - **Death Dialog:**
-  - A bespoke control that is mechanically a **Body Save**.
-  - Skills are hidden. Advantage/Disadvantage remain available for now, pending a ruling from Alan.
-  - **On Failure:** Surface a **Dead** result. Do not force any change to the character (no locking, wiping or editing the sheet).
-  - **On Success:** Death Table lookup is deferred to a later task.
+  - A bespoke control that is mechanically a **Body Save** (target number = `character.saves.body` + optional skill bonus).
+  - Mirrors the Save dialog's optional single-select **Owned Skill** (`+10` / `+15` / `+20`) and mutually exclusive **Advantage** / **Disadvantage** controls (pending any future clarification from Alan).
+  - **On Failure:** Surface a **Dead** result. Do not force any change to the character (no locking, wiping, or editing the sheet).
+  - **On Success:**
+    - Display a note that the character gains Health up to the rolled number (capped at `maxHealth`), without automatically mutating the character sheet.
+    - Cross-reference the rolled number (`roll`) against the **Death Table** (`src/domain/data/deathTable.ts`, `0–74`, ascending ranges from `0` *Rebirth* to `74` *Spontaneous Explosion*) and display the matching **Death's Price** title and **Effect** text.
+    - Death Table entries are display-only: do not automatically apply stat/Hope/Health changes or auto-roll secondary dice mentioned in the effect text (e.g., `1d10` or `5d10`).
+    - If a roll ever exceeds `74`, clamp the lookup to row `74` (*Spontaneous Explosion*).
 - **Results Display:**
   - Shows the rolled number, Success/Failure, and a Critical indicator when the tens and ones digits match.
   - On a failed roll, shows Hope-loss subtext: the standard loss of `1` Hope, **or** the optional "Bit of Hope" rule (lose Hope equal to the roll's ones digit).
