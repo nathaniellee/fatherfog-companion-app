@@ -16,12 +16,19 @@ export function randomPronouns(rng: Rng = Math.random): PronounPreset {
   return PRONOUN_PRESETS[rollIndex(PRONOUN_PRESETS.length, rng)]
 }
 
-export function setName(character: Character, name: string): Character {
-  return { ...character, name }
+/** Trimmed text for a required field, or `null` if it is blank. */
+export function parseRequiredText(raw: string): string | null {
+  return raw.trim() || null
 }
 
+/** Returns the same `character` when the name is unchanged. */
+export function setName(character: Character, name: string): Character {
+  return name === character.name ? character : { ...character, name }
+}
+
+/** Returns the same `character` when the pronouns are unchanged. */
 export function setPronouns(character: Character, pronouns: string): Character {
-  return { ...character, pronouns }
+  return pronouns === character.pronouns ? character : { ...character, pronouns }
 }
 
 /** Replaces the character's pronouns with a random preset. */

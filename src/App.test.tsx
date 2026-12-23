@@ -143,8 +143,8 @@ describe('character detail', () => {
   it('shows the saved character with a way back', () => {
     store(['Wren', '2026-01-01'])
     renderAt('/characters/id-Wren')
-    expect(screen.getByText('Wren')).toBeTruthy()
-    expect(screen.getByText('SHE / HER')).toBeTruthy()
+    expect(screen.getByDisplayValue('Wren')).toBeTruthy()
+    expect(screen.getByDisplayValue('SHE / HER')).toBeTruthy()
     expect((screen.getByRole('textbox', { name: 'Strength' }) as HTMLInputElement).value).toBe('40')
     expect(screen.queryByRole('button', { name: 'Create' })).toBeNull()
 
@@ -230,6 +230,22 @@ describe('Create', () => {
       ['Ash', 'SHE / HER'],
       ['Wren', 'xe / xem'],
     ])
+  })
+
+  it('keeps Summary edits in the draft until Create, which trims and saves them', () => {
+    saveDraft(summaryDraft(worker('Wren')))
+    renderAt('/characters/new')
+    const type = (name: string, value: string) =>
+      fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } })
+
+    // Never blurred: Create must use what is on screen.
+    type('Character Name', ' Ash ')
+    type('Pronouns', ' xe / xem ')
+    expect(loadDraft()?.character).toMatchObject({ name: ' Ash ', pronouns: ' xe / xem ' })
+    expect(localStorage.getItem(CHARACTERS_KEY)).toBeNull()
+
+    click('Create')
+    expect(loadCharacters().map((s) => [s.character.name, s.character.pronouns])).toEqual([['Ash', 'xe / xem']])
   })
 
   it('makes the new character active, overriding the previous one', () => {

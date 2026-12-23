@@ -6,10 +6,12 @@ import Snackbar from '@mui/material/Snackbar'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { Link, useParams } from 'react-router'
-import { type NumericField, setNumericField } from '../domain/numericFields'
+import { setNumericField } from '../domain/numericFields'
+import { setName, setPronouns } from '../domain/personalDetails'
+import type { Character } from '../domain/types'
 import { findCharacter, updateCharacter } from '../storage/characterStorage'
 import { APP_MAX_WIDTH_PX } from '../theme'
-import { CharacterSummary, DetailList } from './CharacterSummary'
+import { CharacterSummary } from './CharacterSummary'
 
 const BackToCharactersControl = () => (
   <Button component={Link} to="/characters" variant="outlined" size="large" fullWidth>
@@ -17,7 +19,7 @@ const BackToCharactersControl = () => (
   </Button>
 )
 
-/** One saved character, with its numeric fields editable in place. */
+/** One saved character, with its name, pronouns and numeric fields editable in place. */
 export function CharacterDetailView() {
   const { id = '' } = useParams()
   return <CharacterDetail key={id} id={id} />
@@ -43,10 +45,10 @@ function CharacterDetail({ id }: { id: string }) {
 
   const { character } = saved
 
-  const editNumber = (field: NumericField, value: number) => {
+  const edit = (change: (character: Character) => Character) => {
     // An edit that changes nothing must not move the character up the list.
-    if (setNumericField(character, field, value) === character) return
-    const updated = updateCharacter(id, (stored) => setNumericField(stored, field, value))
+    if (change(character) === character) return
+    const updated = updateCharacter(id, change)
     if (updated) setSaved(updated)
     setSaveFailed(!updated)
   }
@@ -54,17 +56,10 @@ function CharacterDetail({ id }: { id: string }) {
   return (
     <Box sx={{ maxWidth: APP_MAX_WIDTH_PX, mx: 'auto' }}>
       <CharacterSummary
-        title="Character Details"
         character={character}
-        onEditNumber={editNumber}
-        identity={
-          <DetailList
-            rows={[
-              ['Name', character.name],
-              ['Pronouns', character.pronouns],
-            ]}
-          />
-        }
+        onEditNumber={(field, value) => edit((stored) => setNumericField(stored, field, value))}
+        onEditName={(name) => edit((stored) => setName(stored, name))}
+        onEditPronouns={(pronouns) => edit((stored) => setPronouns(stored, pronouns))}
         actions={<BackToCharactersControl />}
       />
       <Snackbar open={saveFailed} anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>

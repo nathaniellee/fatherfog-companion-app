@@ -58,6 +58,11 @@ const FIELDS: readonly [label: string, field: NumericField][] = [
   ['Maximum Hope', 'maxHope'],
 ]
 
+const IDENTITY_FIELDS: readonly [label: string, key: 'name' | 'pronouns'][] = [
+  ['Character Name', 'name'],
+  ['Pronouns', 'pronouns'],
+]
+
 describe('CharacterDetailView editing', () => {
   it.each(FIELDS)('saves an edited %s, which survives a reload', (label, key) => {
     const view = open()
@@ -69,10 +74,10 @@ describe('CharacterDetailView editing', () => {
     expect(field(label).value).toBe('17')
   })
 
-  it('offers inputs for the numeric fields only', () => {
+  it('offers inputs for the name, pronouns and numeric fields only', () => {
     open()
     const names = screen.getAllByRole('textbox').map((input) => input.getAttribute('aria-label'))
-    expect(new Set(names)).toEqual(new Set(FIELDS.map(([label]) => label)))
+    expect(new Set(names)).toEqual(new Set(['Character Name', 'Pronouns', ...FIELDS.map(([label]) => label)]))
   })
 
   it('selects the whole number on focus, ready to be replaced', async () => {
@@ -121,6 +126,44 @@ describe('CharacterDetailView editing', () => {
     open()
     edit('Strength', text)
     expect(field('Strength').value).toBe('40')
+    expect(wren()).toEqual(saved('Wren'))
+  })
+
+  it.each(IDENTITY_FIELDS)('saves a trimmed %s, which survives a reload', (label, key) => {
+    const view = open()
+    edit(label, '  New Value ')
+    expect(field(label).value).toBe('New Value')
+    expect(wren().character).toEqual({ ...saved('Wren').character, [key]: 'New Value' })
+    expect(Date.parse(wren().updatedAt)).toBeGreaterThan(Date.parse(CREATED))
+
+    view.unmount()
+    open()
+    expect(field(label).value).toBe('New Value')
+  })
+
+  it.each(IDENTITY_FIELDS)('saves the %s on Enter, not while typing', (label, key) => {
+    open()
+    type(label, 'New Value')
+    expect(wren()).toEqual(saved('Wren'))
+    fireEvent.keyDown(field(label), { key: 'Enter' })
+    expect(wren().character[key]).toBe('New Value')
+  })
+
+  it.each(IDENTITY_FIELDS)('discards a changed %s on Escape', (label, key) => {
+    open()
+    type(label, 'New Value')
+    fireEvent.keyDown(field(label), { key: 'Escape' })
+    act(() => field(label).blur())
+    expect(field(label).value).toBe(saved('Wren').character[key])
+    expect(wren()).toEqual(saved('Wren'))
+  })
+
+  it.each(
+    IDENTITY_FIELDS.flatMap(([label, key]) => ['', '   ', ` ${saved('Wren').character[key]} `].map((text) => [label, text, key] as const)),
+  )('leaves the saved record untouched when %s is entered as %j', (label, text, key) => {
+    open()
+    edit(label, text)
+    expect(field(label).value).toBe(saved('Wren').character[key])
     expect(wren()).toEqual(saved('Wren'))
   })
 

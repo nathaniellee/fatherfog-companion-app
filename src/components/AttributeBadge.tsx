@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import InputBase from '@mui/material/InputBase'
 import Typography from '@mui/material/Typography'
-import { NUMBER_ENTRY_SURFACE_SX } from '../theme'
+import { INLINE_ENTRY_SURFACE_SX } from '../theme'
 import { NumberEntry } from './NumberEntry'
 
 const BADGE_SIZE_PX = 88
@@ -55,7 +55,7 @@ export function AttributeBadge({
           alignItems: 'center',
           justifyContent: 'center',
           transition: 'border-color 150ms, background-color 150ms',
-          ...(editableInPlace && NUMBER_ENTRY_SURFACE_SX),
+          ...(editableInPlace && INLINE_ENTRY_SURFACE_SX),
         }}
       >
         {editableInPlace ? (

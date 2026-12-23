@@ -25,9 +25,12 @@ The creation wizard resolves these steps strictly in order:
 The final step of the character creation wizard lets the player review their character and make final edits to **Name** and **Pronouns** before finalizing. All other fields are read-only.
 
 #### Layout & Section Order
-1. **Identity** *(editable)*
-   - **Name**: Text input. Required (non-empty after trim) to enable the `Create` button.
-   - **Pronouns**: Free-text input only (no preset selector or randomization controls). Required (non-empty after trim) to enable the `Create` button.
+1. **Character Name & Pronouns** *(inline editable)*
+   - Render **`Character Name`** and **`Pronouns`** as separate top-level section labels matching the visual hierarchy of `Stats`, `Saves`, `Vitals`, etc. (no `Name & Pronouns` wrapper heading), matching the Character Detail View (§7).
+   - Each value sits directly beneath its label in large, touch-friendly text using the same stealth inline-editing component as the Character Detail View (no outlined text-box chrome at rest; tap/click directly to edit inline).
+   - No preset selector or randomization controls for `Pronouns`.
+   - Both fields remain required (non-empty after trim) to enable the `Create` button.
+   - Typing updates the in-progress draft immediately, so `Create` is disabled while either field is blank. Enter or blur trims the value; a blank entry, or Escape, restores the value from before the edit. Nothing is written to `fatherfog_characters_v1` until `Create`.
 2. **Stats** *(read-only)*
    - Rendered using the same circular badge styling as the Stats creation step.
 3. **Saves** *(read-only)*
@@ -315,7 +318,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - The **Actions** cell (and its disabled icon buttons) must stop event propagation (`e.stopPropagation()`) so clicking or tapping in that area never triggers row navigation.
 
 ### Character Detail View (Editable)
-- **Shared Layout:** Reuse the structure and visual presentation of the creation workflow's Summary screen (Step 8, §0: Stats/Saves circular badges, Class traits, Vitals, Skills plain text, Equipment rucksack & coin value) to minimize duplication.
+- **Shared Layout:** Reuse the structure and visual presentation of the creation workflow's Summary screen (Step 8, §0: Character Name & Pronouns, Stats/Saves circular badges, Class traits, Vitals, Skills plain text, Equipment rucksack & coin value) to minimize duplication.
 - **Navigation:** Replace the creation workflow's `Back` / `Create` buttons with a navigation control returning to the Characters listing view.
 - **Missing Record Handling:** If a user navigates directly to a character ID that does not exist in `localStorage`, show a clean "Character not found" state with a link back to the Characters listing view.
 - **In-Place Editing (Phase 1 — Numeric Fields):**
@@ -334,4 +337,11 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
     - **Hope Coupling:**
       - `currentHope` is clamped to `[0, maxHope]`.
       - Editing `maxHope` directly clamps `currentHope` down if `currentHope > maxHope`.
-  - **Read-Only Remainder (for now):** Name, Pronouns, Class, Skills, and Equipment remain read-only until later editing phases.
+- **Identity Layout & Editing (Phase 2 — Name & Pronouns):**
+  - Omit the `Character Details` page heading and helper subtitle so the view opens directly with the character sheet content.
+  - Remove the `Name & Pronouns` section heading.
+  - Render **`Character Name`** and **`Pronouns`** as separate top-level section labels matching the visual hierarchy of `Stats`, `Saves`, `Vitals`, etc., with each editable value directly beneath its label (full width, large touch-friendly text).
+  - Both fields support **inline editing** (matching Stats, Saves, and Vitals): clean text at rest, tap/click directly to edit inline, save on Enter or blur, cancel on Escape. Browser autofill and password managers are kept out of both fields.
+  - **Validation:** Both fields are required (non-empty after `.trim()`). Trimmed values persist immediately to `localStorage` (`fatherfog_characters_v1`) and refresh `updatedAt`. Submitting an empty/whitespace-only value reverts to the previous saved value rather than clearing the character's identity.
+  - The creation workflow's Summary screen (Step 8, §0) shares these identity sections but keeps its `Summary & Review` heading and edits the draft instead of a saved record.
+  - **Read-Only Remainder:** Class, Skills, and Equipment remain read-only until later phases.

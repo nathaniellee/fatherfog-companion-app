@@ -11,6 +11,7 @@ import type { Character } from '../domain/types'
 import { AttributeBadge } from './AttributeBadge'
 import { ClassTraitList } from './ClassTraitList'
 import { SplitPill } from './SplitPill'
+import { TextEntry } from './TextEntry'
 import { SAVE_LABELS, STAT_LABELS } from './labels'
 
 /** A titled section of the summary. */
@@ -29,7 +30,7 @@ function SummarySection({ title, children }: { title: string; children: ReactNod
 type DetailRow = readonly [label: string, value: string | number]
 
 /** Read-only label/value rows. */
-export function DetailList({ rows }: { rows: readonly DetailRow[] }) {
+function DetailList({ rows }: { rows: readonly DetailRow[] }) {
   return (
     <Stack component="dl" spacing={1} sx={{ m: 0 }}>
       {rows.map(([label, value]) => (
@@ -60,10 +61,16 @@ function equipmentRows(character: Character): DetailRow[] {
 }
 
 interface CharacterSummaryProps {
-  title: string
+  /** Heading above the sheet. Omit to start with the name. */
+  title?: string
   character: Character
-  /** Name and pronouns: inputs in the wizard, plain text in the detail view. */
-  identity: ReactNode
+  onEditName: (name: string) => void
+  onEditPronouns: (pronouns: string) => void
+  /**
+   * Calls `onEditName` and `onEditPronouns` with the raw, possibly blank text on every
+   * change too, not only with the trimmed text once editing ends.
+   */
+  editIdentityLive?: boolean
   /** Footer controls. */
   actions: ReactNode
   /** Makes the Stats, Saves and Vitals editable in place. Omit for a read-only sheet. */
@@ -71,25 +78,44 @@ interface CharacterSummaryProps {
 }
 
 /** Character sheet shared by the wizard's Summary step and the detail view. */
-export function CharacterSummary({ title, character, identity, actions, onEditNumber }: CharacterSummaryProps) {
+export function CharacterSummary({
+  title,
+  character,
+  onEditName,
+  onEditPronouns,
+  editIdentityLive = false,
+  actions,
+  onEditNumber,
+}: CharacterSummaryProps) {
   const cls = character.classId ? getClass(character.classId) : null
   const commit = (field: NumericField) => onEditNumber && ((value: number) => onEditNumber(field, value))
 
   return (
     <Paper variant="outlined" sx={{ p: 2.5 }}>
       <Stack spacing={4}>
-        <Stack spacing={0.5}>
+        {title && (
           <Typography variant="h6" component="h2">
             {title}
           </Typography>
-          {onEditNumber && (
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Tap a Stat, Save or Vital to change it.
-            </Typography>
-          )}
-        </Stack>
+        )}
 
-        <SummarySection title="Name & Pronouns">{identity}</SummarySection>
+        <SummarySection title="Character Name">
+          <TextEntry
+            label="Character Name"
+            value={character.name}
+            onCommit={onEditName}
+            onType={editIdentityLive ? onEditName : undefined}
+          />
+        </SummarySection>
+
+        <SummarySection title="Pronouns">
+          <TextEntry
+            label="Pronouns"
+            value={character.pronouns}
+            onCommit={onEditPronouns}
+            onType={editIdentityLive ? onEditPronouns : undefined}
+          />
+        </SummarySection>
 
         <SummarySection title="Stats">
           <Stack direction="row" sx={{ justifyContent: 'space-between' }}>

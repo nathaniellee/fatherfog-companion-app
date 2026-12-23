@@ -30,7 +30,7 @@ function Harness({ initial, onCreate = () => {} }: { initial: Character; onCreat
 }
 
 const field = (name: string) =>
-  screen.getByRole('textbox', { name: new RegExp(`^${name}`) }) as HTMLInputElement
+  screen.getByRole('textbox', { name }) as HTMLInputElement
 const type = (name: string, value: string) => fireEvent.change(field(name), { target: { value } })
 const section = (name: string) => screen.getByRole('region', { name })
 const create = () => screen.getByRole('button', { name: 'Create' }) as HTMLButtonElement
@@ -47,10 +47,10 @@ describe('SummaryStep name and Create', () => {
     render(<Harness initial={{ ...worker(), name: '', pronouns: 'xe / xem' }} onCreate={onCreate} />)
     expect(create().disabled).toBe(true)
 
-    type('Name', '   ')
+    type('Character Name', '   ')
     expect(create().disabled).toBe(true)
 
-    type('Name', 'Wren')
+    type('Character Name', 'Wren')
     expect(create().disabled).toBe(false)
 
     type('Pronouns', '  ')
@@ -70,10 +70,43 @@ describe('SummaryStep name and Create', () => {
   })
 })
 
+describe('SummaryStep inline editing', () => {
+  const FIELDS = [
+    ['Character Name', 'Wren'],
+    ['Pronouns', 'SHE / HER'],
+  ] as const
+  const open = () => render(<Harness initial={{ ...worker(), pronouns: 'SHE / HER' }} />)
+
+  it.each(FIELDS)('trims the %s when editing ends', (label) => {
+    open()
+    type(label, '  New Value ')
+    fireEvent.blur(field(label))
+    expect(field(label).value).toBe('New Value')
+  })
+
+  it.each(FIELDS)('restores the %s when it is left blank, enabling Create again', (label, original) => {
+    open()
+    type(label, 'New')
+    type(label, '  ')
+    expect(create().disabled).toBe(true)
+    fireEvent.blur(field(label))
+    expect(field(label).value).toBe(original)
+    expect(create().disabled).toBe(false)
+  })
+
+  it.each(FIELDS)('restores the %s on Escape', (label, original) => {
+    open()
+    type(label, 'New')
+    fireEvent.keyDown(field(label), { key: 'Escape' })
+    fireEvent.blur(field(label))
+    expect(field(label).value).toBe(original)
+  })
+})
+
 describe('SummaryStep read-only sections', () => {
   it('only offers inputs for the name and pronouns', () => {
     render(<Harness initial={worker()} />)
-    expect(screen.getAllByRole('textbox')).toEqual([field('Name'), field('Pronouns')])
+    expect(screen.getAllByRole('textbox')).toEqual([field('Character Name'), field('Pronouns')])
     expect(screen.queryByRole('spinbutton')).toBeNull()
   })
 

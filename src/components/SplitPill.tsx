@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { Pool } from '../domain/types'
-import { MIN_TOUCH_TARGET_PX, NUMBER_ENTRY_SURFACE_SX } from '../theme'
+import { MIN_TOUCH_TARGET_PX, INLINE_ENTRY_SURFACE_SX } from '../theme'
 import { NumberEntry } from './NumberEntry'
 
 interface SplitPillProps {
@@ -29,7 +29,7 @@ const ENTRY_MARGIN_PX = (VALUE_FONT_PX * VALUE_LINE_HEIGHT - MIN_TOUCH_TARGET_PX
 
 /** `Current | Maximum` split readout. */
 export function SplitPill({ label, pool, onCommit }: SplitPillProps) {
-  const surface = onCommit && NUMBER_ENTRY_SURFACE_SX
+  const surface = onCommit && INLINE_ENTRY_SURFACE_SX
   const renderValue = (part: keyof Pool, partLabel: string) =>
     onCommit ? (
       <NumberEntry
