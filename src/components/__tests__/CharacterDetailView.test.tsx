@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import { applyClass, createCharacter } from '../../domain/creation'
+import { getSkill } from '../../domain/data/skills'
 import { type NumericField, getNumericField } from '../../domain/numericFields'
 import { createSavedCharacter } from '../../domain/roster'
 import { constantRng } from '../../domain/testing/rng'
+import type { OwnedSkill } from '../../domain/types'
 import { CHARACTERS_KEY, findCharacter } from '../../storage/characterStorage'
 
 const CREATED = '2026-01-01T00:00:00.000Z'
@@ -183,5 +185,72 @@ describe('CharacterDetailView editing', () => {
     edit('Strength', '20')
     expect(screen.getByRole('alert').textContent).toContain('could not be saved')
     expect(field('Strength').value).toBe('40')
+  })
+})
+
+describe('CharacterDetailView skills', () => {
+  const SKILLS: readonly OwnedSkill[] = [
+    { skillId: 'Tinkering', source: 'class' },
+    { skillId: 'Athletics', source: 'coinStory' },
+    { skillId: 'Sneaking', source: 'purchase' },
+    { skillId: 'Cooking', source: 'legacyArtifact' },
+    { skillId: 'Weapon Specialty', customLabel: 'Handaxe', source: 'purchase' },
+    { skillId: 'Weapon Specialty', customLabel: 'Longbow', source: 'purchase' },
+  ]
+
+  const openWithSkills = (skills: readonly OwnedSkill[] = SKILLS) => {
+    const record = saved('Wren')
+    const character = { ...record.character, skills: [...skills] }
+    localStorage.setItem(CHARACTERS_KEY, JSON.stringify([{ ...record, character }]))
+    open()
+  }
+  const section = () => within(screen.getByRole('region', { name: 'Skills' }))
+  const press = (name: string) => fireEvent.click(section().getByRole('button', { name }))
+
+  it('shows every owned skill with its rank modifier', () => {
+    openWithSkills()
+    expect(section().getAllByRole('button').map((pill) => pill.textContent)).toEqual([
+      'Tinkering +10',
+      'Athletics +10',
+      'Sneaking +15',
+      'Cooking +20',
+      'Handaxe Specialty +15',
+      'Longbow Specialty +15',
+    ])
+  })
+
+  it('shows a placeholder when no skills are owned', () => {
+    openWithSkills([])
+    expect(section().getByText('—')).toBeTruthy()
+    expect(section().queryByRole('button')).toBeNull()
+  })
+
+  it.each([
+    ['Athletics +10', 'Athletics', 'Common Skill', 'Athletics'],
+    ['Sneaking +15', 'Sneaking', 'Expert Skill', 'Sneaking'],
+    ['Cooking +20', 'Cooking', 'Master Skill', 'Cooking'],
+    ['Handaxe Specialty +15', 'Handaxe Specialty', 'Expert Skill', 'Weapon Specialty'],
+  ] as const)('opens read-only details for %s', (pill, name, rank, skillId) => {
+    openWithSkills()
+    press(pill)
+
+    const dialog = within(screen.getByRole('dialog', { name }))
+    expect(dialog.getByRole('heading', { name })).toBeTruthy()
+    expect(dialog.getByText(rank)).toBeTruthy()
+    expect(dialog.getByText(getSkill(skillId).description)).toBeTruthy()
+    // Back is the only control, so there is no way to remove the skill.
+    expect(dialog.getAllByRole('button').map((button) => button.textContent)).toEqual(['Back'])
+  })
+
+  it.each([
+    ['Back', () => fireEvent.click(screen.getByRole('button', { name: 'Back' }))],
+    ['Escape', () => fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })],
+  ])('closes the details with %s, leaving the character unchanged', async (_, close) => {
+    openWithSkills()
+    const before = wren()
+    press('Sneaking +15')
+    close()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(wren()).toEqual(before)
   })
 })

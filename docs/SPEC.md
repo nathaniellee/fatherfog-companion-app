@@ -318,7 +318,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - The **Actions** cell (and its disabled icon buttons) must stop event propagation (`e.stopPropagation()`) so clicking or tapping in that area never triggers row navigation.
 
 ### Character Detail View (Editable)
-- **Shared Layout:** Reuse the structure and visual presentation of the creation workflow's Summary screen (Step 8, §0: Character Name & Pronouns, Stats/Saves circular badges, Class traits, Vitals, Skills plain text, Equipment rucksack & coin value) to minimize duplication.
+- **Shared Layout:** Reuse the structure and visual presentation of the creation workflow's Summary screen (Step 8, §0: Character Name & Pronouns, Stats/Saves circular badges, Class traits, Vitals, Equipment rucksack & coin value) to minimize duplication. **Skills** diverge from Step 8's plain-text list as specified below.
 - **Navigation:** Replace the creation workflow's `Back` / `Create` buttons with a navigation control returning to the Characters listing view.
 - **Missing Record Handling:** If a user navigates directly to a character ID that does not exist in `localStorage`, show a clean "Character not found" state with a link back to the Characters listing view.
 - **In-Place Editing (Phase 1 — Numeric Fields):**
@@ -344,4 +344,14 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - Both fields support **inline editing** (matching Stats, Saves, and Vitals): clean text at rest, tap/click directly to edit inline, save on Enter or blur, cancel on Escape. Browser autofill and password managers are kept out of both fields.
   - **Validation:** Both fields are required (non-empty after `.trim()`). Trimmed values persist immediately to `localStorage` (`fatherfog_characters_v1`) and refresh `updatedAt`. Submitting an empty/whitespace-only value reverts to the previous saved value rather than clearing the character's identity.
   - The creation workflow's Summary screen (Step 8, §0) shares these identity sections but keeps its `Summary & Review` heading and edits the draft instead of a saved record.
-  - **Read-Only Remainder:** Class, Skills, and Equipment remain read-only until later phases.
+- **Skills Display & Detail Dialog (Phase 3 — Character Detail View Only):**
+  - Replace the comma-delimited plain-text skills list with interactive **skill pills**, one per owned skill (including skills granted by Coin Stories or Legacy Artifacts, and custom-named skills such as `"Handaxe Specialty"`).
+  - Each pill displays the skill's display name and its rank **target modifier** (e.g., `Athletics +10`, `Sneaking +15`, `Cooking +20`), using the existing rank bonuses (`common`: `+10`, `expert`: `+15`, `master`: `+20`).
+  - Activating a pill (click, tap, or keyboard `Enter`/`Space`) opens a **Skill Detail Dialog** containing:
+    - **Skill Name**
+    - **Skill Rank** (e.g., `Common Skill`, `Expert Skill`, `Master Skill`)
+    - **Description** (from `src/domain/data/skills.ts`)
+    - **Back** control to dismiss the dialog.
+  - The dialog is **read-only**: do **not** include a remove/delete skill action.
+  - The creation workflow's **Summary & Review** screen (Step 8, §0) remains unchanged: plain-text, comma-delimited skill names with no modifiers, pills, tooltips, or dialog interactions.
+- **Read-Only Remainder:** Class, Skills (viewable via pill dialog; no adding or removing yet), and Equipment remain read-only until later phases.

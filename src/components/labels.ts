@@ -1,4 +1,4 @@
-import type { OwnedSkill, SaveKey, StatKey } from '../domain/types'
+import type { OwnedSkill, SaveKey, SkillRank, StatKey } from '../domain/types'
 
 export const STAT_LABELS: Readonly<Record<StatKey, string>> = {
   strength: 'Strength',
@@ -12,12 +12,21 @@ export const SAVE_LABELS: Readonly<Record<SaveKey, string>> = {
   spirit: 'Spirit',
 }
 
+export const SKILL_RANK_LABELS: Readonly<Record<SkillRank, string>> = {
+  common: 'Common Skill',
+  expert: 'Expert Skill',
+  master: 'Master Skill',
+}
+
 /** `+10` / `-10` with a true minus sign for display. */
 export function formatSigned(value: number): string {
   return value < 0 ? `−${Math.abs(value)}` : `+${value}`
 }
 
-/** Display name for an owned skill, including any player-entered label. */
-export function ownedSkillLabel(skill: OwnedSkill): string {
-  return skill.customLabel ? `${skill.skillId} (${skill.customLabel})` : skill.skillId
+/**
+ * Display name for an owned skill. A player-entered label replaces all but the last word:
+ * "Handaxe" on `Weapon Specialty` → "Handaxe Specialty" (docs/SPEC.md §5).
+ */
+export function ownedSkillLabel({ skillId, customLabel }: OwnedSkill): string {
+  return customLabel ? `${customLabel} ${skillId.split(' ').at(-1)}` : skillId
 }
