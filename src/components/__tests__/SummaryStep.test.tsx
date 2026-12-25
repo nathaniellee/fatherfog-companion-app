@@ -140,6 +140,15 @@ describe('SummaryStep read-only sections', () => {
     expect(within(section('Skills')).queryByRole('button')).toBeNull()
   })
 
+  it('shows no skill modifiers and opens no dialog when skills are pressed', () => {
+    render(<Harness initial={applyCoinStory(worker(), 2)} />)
+    const skills = within(section('Skills')).getByText(/^Tinkering, /)
+    expect(section('Skills').textContent).not.toMatch(/[+\d]/)
+
+    fireEvent.click(skills)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('shows the class and its traits', () => {
     render(<Harness initial={worker()} />)
     expect(within(section('Class')).getByText(/Worker/)).toBeTruthy()

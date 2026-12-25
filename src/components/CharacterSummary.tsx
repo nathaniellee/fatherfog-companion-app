@@ -10,6 +10,7 @@ import type { NumericField } from '../domain/numericFields'
 import type { Character } from '../domain/types'
 import { AttributeBadge } from './AttributeBadge'
 import { ClassTraitList } from './ClassTraitList'
+import { SkillPillList } from './SkillPillList'
 import { SplitPill } from './SplitPill'
 import { TextEntry } from './TextEntry'
 import { SAVE_LABELS, STAT_LABELS } from './labels'
@@ -75,6 +76,8 @@ interface CharacterSummaryProps {
   actions: ReactNode
   /** Makes the Stats, Saves and Vitals editable in place. Omit for a read-only sheet. */
   onEditNumber?: (field: NumericField, value: number) => void
+  /** Shows skills as pills with modifiers that open their details. Omit for plain, comma-separated names. */
+  interactiveSkills?: boolean
 }
 
 /** Character sheet shared by the wizard's Summary step and the detail view. */
@@ -86,6 +89,7 @@ export function CharacterSummary({
   editIdentityLive = false,
   actions,
   onEditNumber,
+  interactiveSkills = false,
 }: CharacterSummaryProps) {
   const cls = character.classId ? getClass(character.classId) : null
   const commit = (field: NumericField) => onEditNumber && ((value: number) => onEditNumber(field, value))
@@ -157,7 +161,11 @@ export function CharacterSummary({
         </SummarySection>
 
         <SummarySection title="Skills">
-          <Typography>{character.skills.map((s) => s.skillId).join(', ') || '—'}</Typography>
+          {interactiveSkills && character.skills.length > 0 ? (
+            <SkillPillList skills={character.skills} />
+          ) : (
+            <Typography>{character.skills.map((s) => s.skillId).join(', ') || '—'}</Typography>
+          )}
         </SummarySection>
 
         <SummarySection title="Equipment">

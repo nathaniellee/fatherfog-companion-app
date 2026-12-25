@@ -57,6 +57,7 @@ function CharacterDetail({ id }: { id: string }) {
     <Box sx={{ maxWidth: APP_MAX_WIDTH_PX, mx: 'auto' }}>
       <CharacterSummary
         character={character}
+        interactiveSkills
         onEditNumber={(field, value) => edit((stored) => setNumericField(stored, field, value))}
         onEditName={(name) => edit((stored) => setName(stored, name))}
         onEditPronouns={(pronouns) => edit((stored) => setPronouns(stored, pronouns))}
