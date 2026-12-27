@@ -172,7 +172,7 @@ describe('CharacterDetailView editing', () => {
   it('moves the edited character to the top of the list', () => {
     open()
     edit('Will', '12')
-    fireEvent.click(screen.getByRole('link', { name: 'Back to Characters' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Select Character' }))
     const rows = screen.getAllByRole('row', { name: /^View / }).map((row) => row.getAttribute('aria-label'))
     expect(rows).toEqual(['View Wren', 'View Ash'])
   })

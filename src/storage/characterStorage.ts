@@ -77,7 +77,7 @@ export function updateCharacter(
   return write(CHARACTERS_KEY, entries.map((entry) => (entry === saved ? updated : entry))) ? updated : null
 }
 
-/** The character to roll for, or `null` when none are saved. */
+/** The character that Roll and the Character navigation item use, or `null` when none are saved. */
 export function loadActiveCharacter(): SavedCharacter | null {
   return resolveActiveCharacter(loadCharacters(), read(ACTIVE_CHARACTER_ID_KEY))
 }
