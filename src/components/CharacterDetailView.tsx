@@ -15,7 +15,7 @@ import { CharacterSummary } from './CharacterSummary'
 
 const BackToCharactersControl = () => (
   <Button component={Link} to="/characters" variant="outlined" size="large" fullWidth>
-    Back to Characters
+    Select Character
   </Button>
 )
 

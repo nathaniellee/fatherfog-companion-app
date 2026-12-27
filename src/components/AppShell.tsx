@@ -15,7 +15,7 @@ import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import { loadCharacters } from '../storage/characterStorage'
 
 const DESTINATIONS = [
-  { to: '/characters', label: 'Characters', Icon: GroupsIcon },
+  { to: '/characters', label: 'Character', Icon: GroupsIcon },
   { to: '/dice', label: 'Roll', Icon: CasinoIcon },
 ] as const
 

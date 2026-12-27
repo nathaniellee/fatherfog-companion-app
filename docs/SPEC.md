@@ -280,7 +280,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 ### Global Navigation & App Shell
 - **Persistent Shell:** Add a top-level navigation container (e.g., MUI `AppBar` or `BottomNavigation` depending on viewport) visible across primary routes.
 - **Routes / Views:**
-  - **Characters** *(default route on app load)*: Lands on the saved Characters listing view.
+  - **Character** *(default route on app load)*: Lands on the saved Characters listing view.
   - **Roll**: Navigation item routing to the Roll view (§6). Disabled while there are no saved characters; enabled once at least one exists.
 - **Navigation Behavior:** Active route is visually indicated; navigating away from an in-progress character creation flow does not silently corrupt saved characters in `localStorage`.
 

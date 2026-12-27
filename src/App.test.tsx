@@ -61,12 +61,12 @@ describe('navigation', () => {
     store(['Wren', '2026-01-01'])
     renderAt('/characters')
     const link = (name: string) => screen.getByRole('link', { name })
-    expect(link('Characters').getAttribute('aria-current')).toBe('page')
+    expect(link('Character').getAttribute('aria-current')).toBe('page')
 
     fireEvent.click(link('Roll'))
     expect(screen.getByRole('region', { name: 'Results' })).toBeTruthy()
     expect(link('Roll').getAttribute('aria-current')).toBe('page')
-    expect(link('Characters').getAttribute('aria-current')).toBeNull()
+    expect(link('Character').getAttribute('aria-current')).toBeNull()
   })
 
   it.each([true, false])('disables Roll until a character is saved (wide viewport: %s)', (wide) => {
@@ -148,14 +148,14 @@ describe('character detail', () => {
     expect((screen.getByRole('textbox', { name: 'Strength' }) as HTMLInputElement).value).toBe('40')
     expect(screen.queryByRole('button', { name: 'Create' })).toBeNull()
 
-    fireEvent.click(screen.getByRole('link', { name: 'Back to Characters' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Select Character' }))
     expect(path()).toBe('/characters')
   })
 
   it('shows a not-found state for an unknown id', () => {
     renderAt('/characters/missing')
     expect(screen.getByText('Character not found')).toBeTruthy()
-    fireEvent.click(screen.getByRole('link', { name: 'Back to Characters' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Select Character' }))
     expect(path()).toBe('/characters')
   })
 })
