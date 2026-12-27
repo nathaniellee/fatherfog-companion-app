@@ -69,6 +69,40 @@ describe('navigation', () => {
     expect(link('Character').getAttribute('aria-current')).toBeNull()
   })
 
+  describe.each([true, false])('Character (wide viewport: %s)', (wide) => {
+    beforeEach(() =>
+      vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} })),
+    )
+    const characterLink = () => screen.getByRole('link', { name: 'Character' })
+
+    it('opens the active character rather than the most recent one', () => {
+      store(['Old', '2026-01-01'], ['New', '2026-03-01'])
+      localStorage.setItem(ACTIVE_CHARACTER_ID_KEY, 'id-Old')
+      renderAt('/dice')
+      fireEvent.click(characterLink())
+      expect(path()).toBe('/characters/id-Old')
+      expect(screen.getByDisplayValue('Old')).toBeTruthy()
+      expect(characterLink().getAttribute('aria-current')).toBe('page')
+    })
+
+    it('follows a newly selected character', () => {
+      store(['Old', '2026-01-01'], ['New', '2026-03-01'])
+      localStorage.setItem(ACTIVE_CHARACTER_ID_KEY, 'id-Old')
+      renderAt('/characters')
+      fireEvent.click(row('New'))
+      fireEvent.click(screen.getByRole('link', { name: 'Roll' }))
+      fireEvent.click(characterLink())
+      expect(path()).toBe('/characters/id-New')
+    })
+
+    it('opens the listing when no characters are saved', () => {
+      renderAt('/characters/new')
+      expect(characterLink().getAttribute('aria-current')).toBe('page')
+      fireEvent.click(characterLink())
+      expect(path()).toBe('/characters')
+    })
+  })
+
   it.each([true, false])('disables Roll until a character is saved (wide viewport: %s)', (wide) => {
     vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }))
     saveDraft(summaryDraft(worker('Wren')))

@@ -11,43 +11,62 @@ import { useTheme } from '@mui/material/styles'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import CasinoIcon from '@mui/icons-material/Casino'
 import GroupsIcon from '@mui/icons-material/Groups'
-import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
-import { loadCharacters } from '../storage/characterStorage'
+import { Link, Outlet, useLocation, useNavigationType } from 'react-router'
+import { loadActiveCharacter } from '../storage/characterStorage'
 
 const DESTINATIONS = [
   { to: '/characters', label: 'Character', Icon: GroupsIcon },
   { to: '/dice', label: 'Roll', Icon: CasinoIcon },
 ] as const
 
-type DestinationPath = (typeof DESTINATIONS)[number]['to']
-
-/** A disabled destination renders as a native disabled button, since a link cannot be disabled. */
-const linkProps = (to: DestinationPath, rollDisabled: boolean) =>
-  to === '/dice' && rollDisabled ? { disabled: true } : { component: NavLink, to }
+type Destination = (typeof DESTINATIONS)[number]
 
 interface NavigationProps {
-  rollDisabled: boolean
+  /** `null` when no characters are saved. */
+  activeCharacterId: string | null
 }
 
-/** Top app bar for `sm+`. `NavLink` sets `aria-current` and the `active` class. */
-function TopNavigation({ rollDisabled }: NavigationProps) {
+const isCurrent = ({ to }: Destination, pathname: string) => pathname === to || pathname.startsWith(`${to}/`)
+
+/**
+ * Character opens the active character, or the listing when there is none. Roll
+ * needs a character; without one it renders as a native disabled button, since
+ * a link cannot be disabled. The current destination is set by section rather
+ * than by `NavLink`, whose exact target would not match the listing or wizard.
+ */
+const linkProps = (destination: Destination, activeCharacterId: string | null, pathname: string) => {
+  const { to } = destination
+  if (to === '/dice' && activeCharacterId === null) return { disabled: true }
+  return {
+    component: Link,
+    to:
+      to === '/characters' && activeCharacterId !== null
+        ? `/characters/${encodeURIComponent(activeCharacterId)}`
+        : to,
+    'aria-current': isCurrent(destination, pathname) ? ('page' as const) : undefined,
+  }
+}
+
+/** Top app bar for `sm+`. */
+function TopNavigation({ activeCharacterId }: NavigationProps) {
+  const { pathname } = useLocation()
   return (
     <AppBar position="sticky" color="default">
       <Toolbar sx={{ gap: 1 }}>
         <Typography sx={{ flexGrow: 1, fontWeight: 700 }}>Fatherfog 0e</Typography>
         <Box component="nav" aria-label="Main" sx={{ display: 'flex', gap: 1 }}>
-          {DESTINATIONS.map(({ to, label, Icon }) => (
+          {DESTINATIONS.map((destination) => (
             <Button
-              key={to}
-              {...linkProps(to, rollDisabled)}
+              key={destination.to}
+              {...linkProps(destination, activeCharacterId, pathname)}
               color="inherit"
-              startIcon={<Icon />}
+              startIcon={<destination.Icon />}
               sx={{
                 color: 'text.secondary',
-                '&.active': { color: 'primary.main', bgcolor: 'action.selected' },
+                '&[aria-current="page"]': { color: 'primary.main', bgcolor: 'action.selected' },
               }}
             >
-              {label}
+              {destination.label}
             </Button>
           ))}
         </Box>
@@ -57,9 +76,9 @@ function TopNavigation({ rollDisabled }: NavigationProps) {
 }
 
 /** Thumb-reachable bottom bar for phones. */
-function BottomNavigationBar({ rollDisabled }: NavigationProps) {
+function BottomNavigationBar({ activeCharacterId }: NavigationProps) {
   const { pathname } = useLocation()
-  const active = DESTINATIONS.find(({ to }) => pathname === to || pathname.startsWith(`${to}/`))
+  const active = DESTINATIONS.find((destination) => isCurrent(destination, pathname))
   return (
     <Paper
       component="nav"
@@ -69,13 +88,13 @@ function BottomNavigationBar({ rollDisabled }: NavigationProps) {
       sx={{ position: 'sticky', bottom: 0, zIndex: 'appBar', pb: 'env(safe-area-inset-bottom)' }}
     >
       <BottomNavigation showLabels value={active?.to ?? null}>
-        {DESTINATIONS.map(({ to, label, Icon }) => (
+        {DESTINATIONS.map((destination) => (
           <BottomNavigationAction
-            key={to}
-            {...linkProps(to, rollDisabled)}
-            value={to}
-            label={label}
-            icon={<Icon />}
+            key={destination.to}
+            {...linkProps(destination, activeCharacterId, pathname)}
+            value={destination.to}
+            label={destination.label}
+            icon={<destination.Icon />}
             sx={{ '&.Mui-disabled': { color: 'action.disabled' } }}
           />
         ))}
@@ -98,15 +117,15 @@ export function AppShell() {
   useScrollToTop()
   const theme = useTheme()
   const wide = useMediaQuery(theme.breakpoints.up('sm'), { noSsr: true })
-  // Re-read on every navigation (`useScrollToTop` subscribes to the location), so creating a character enables Roll.
-  const rollDisabled = loadCharacters().length === 0
+  // Re-read on every navigation (`useScrollToTop` subscribes to the location), so opening or creating a character updates both links.
+  const activeCharacterId = loadActiveCharacter()?.id ?? null
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
-      {wide && <TopNavigation rollDisabled={rollDisabled} />}
+      {wide && <TopNavigation activeCharacterId={activeCharacterId} />}
       <Box component="main" sx={{ flexGrow: 1, px: 2, py: 3 }}>
         <Outlet />
       </Box>
-      {!wide && <BottomNavigationBar rollDisabled={rollDisabled} />}
+      {!wide && <BottomNavigationBar activeCharacterId={activeCharacterId} />}
     </Box>
   )
 }
