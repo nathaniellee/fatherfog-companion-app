@@ -315,6 +315,13 @@ export interface DeathTableEntry {
   effect: string
 }
 
+/** A row of the Despair Table, matching rolls `min–max` inclusive. */
+export interface DespairTableEntry {
+  min: number
+  max: number
+  name: string
+}
+
 /** What a Death Save means for the character; the player applies it themselves. */
 export type DeathOutcome =
   | { dead: true }

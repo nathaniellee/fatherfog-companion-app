@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyClass, createCharacter } from '../../domain/creation'
+import { lookupDespairResult } from '../../domain/data/despairTable'
 import { createSavedCharacter } from '../../domain/roster'
 import { constantRng, indicesRng } from '../../domain/testing/rng'
 import { ACTIVE_CHARACTER_ID_KEY, CHARACTERS_KEY } from '../../storage/characterStorage'
@@ -246,16 +247,37 @@ describe('RollView Save roll', () => {
     expect(results.getByText(`${modifier}: rolled 58 and 12`)).toBeTruthy()
   })
 
-  it('shows Hope loss on a failed Hope save without changing the saved character', async () => {
+  it('shows the Hope gain and Despair result on a failed Hope save, without changing the saved character', async () => {
     const before = localStorage.getItem(CHARACTERS_KEY)
-    openSaveDialog([77])
+    openSaveDialog([72])
     fireEvent.click(screen.getByRole('radio', { name: /Hope/ }))
     const results = await rollAndGetResults()
-    expect(results.getByText('Critical Failure')).toBeTruthy()
-    expect(results.getByText(/Lose 1 Hope, or 7 Bit of Hope/)).toBeTruthy()
+    expect(results.getByText('Failure')).toBeTruthy()
+    expect(results.getByText('Gain 72 Hope up to your Maximum Hope.')).toBeTruthy()
+    expect(results.getByText('False Literacy')).toBeTruthy()
+    expect(results.queryByText(/Lose/)).toBeNull()
     expect(localStorage.getItem(CHARACTERS_KEY)).toBe(before)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(screen.getByRole('radio', { name: 'Hope 60' })).toBeTruthy()
+  })
+
+  it.each(['Body', 'Mind', 'Spirit'])('shows Hope loss and no Despair on a failed %s save', async (label) => {
+    openSaveDialog([72])
+    fireEvent.click(screen.getByRole('radio', { name: new RegExp(label) }))
+    const results = await rollAndGetResults()
+    expect(results.getByText('Failure')).toBeTruthy()
+    expect(results.getByText('Lose 1 Hope, or 2 Bit of Hope.')).toBeTruthy()
+    expect(results.queryByText(lookupDespairResult(72).name, { exact: false })).toBeNull()
+    expect(results.queryByText(/Gain/)).toBeNull()
+  })
+
+  it('shows no Hope change or Despair on a successful Hope save', async () => {
+    openSaveDialog([42])
+    fireEvent.click(screen.getByRole('radio', { name: /Hope/ }))
+    const results = await rollAndGetResults()
+    expect(results.getByText('Success')).toBeTruthy()
+    expect(results.queryByText(lookupDespairResult(42).name, { exact: false })).toBeNull()
+    expect(results.queryByText(/Gain|Lose/)).toBeNull()
   })
 
   it.each([

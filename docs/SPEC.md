@@ -259,6 +259,11 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 - **Save Dialog:**
   - Mirrors the Stat dialog, replacing Stats with read-only Saves (`Body` / `Mind` / `Spirit`) plus **current Hope** (for Hope Saves) as a **single-select** group of circular badges (`Body` selected by default).
   - Skills and Advantage/Disadvantage remain available for all Saves (including Hope Saves) for now, pending a clearer ruling from Alan.
+  - **On Failed Hope Save:**
+    - Do **not** show the standard failed-roll Hope-loss subtext (`Lose 1 Hope, or <ones digit> Bit of Hope`).
+    - Display a note that the character regains Hope up to the rolled number (capped at `maxHope`), using the format: `Gain <roll> Hope up to your Maximum Hope.` (e.g., `Gain 72 Hope up to your Maximum Hope.`).
+    - Cross-reference the rolled number (`roll`) against the **Despair Table** (`src/domain/data/despairTable.ts`, referencing `docs/rulebook-despair.md`, `0–99` ascending) and display **only the matching result name** on a separate line, leading with `Despair result: ` for clarity (e.g., `Despair result: False Literacy`).
+    - Despair Table entries are display-only: do **not** render the result description, automatically mutate Hope/Maximum Hope, or auto-roll any secondary dice mentioned in `docs/rulebook-despair.md`.
 - **Death Dialog:**
   - A bespoke control that is mechanically a **Body Save** (target number = `character.saves.body` + optional skill bonus).
   - Mirrors the Save dialog's optional single-select **Owned Skill** (`+10` / `+15` / `+20`) and mutually exclusive **Advantage** / **Disadvantage** controls (pending any future clarification from Alan).
@@ -270,8 +275,8 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
     - If a roll ever exceeds `74`, clamp the lookup to row `74` (*Spontaneous Explosion*).
 - **Results Display:**
   - Shows the rolled number, Success/Failure, and a Critical indicator when the tens and ones digits match.
-  - On a failed roll, shows Hope-loss subtext: the standard loss of `1` Hope, **or** the optional "Bit of Hope" rule (lose Hope equal to the roll's ones digit).
-  - Hope is **never** updated automatically on the character sheet; the player applies any loss themselves.
+  - On a failed roll (excluding **Hope Saves** and **Death Saves**), shows Hope-loss subtext: the standard loss of `1` Hope, **or** the optional "Bit of Hope" rule (lose Hope equal to the roll's ones digit).
+  - Hope is **never** updated automatically on the character sheet; the player applies any loss or gain themselves.
 
 ---
 

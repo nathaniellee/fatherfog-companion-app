@@ -3,6 +3,7 @@ import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import { lookupDespairResult } from '../domain/data/despairTable'
 import { getSkill } from '../domain/data/skills'
 import {
   STANDARD_HOPE_LOSS,
@@ -186,9 +187,26 @@ function DeathOutcomeDisplay({ outcome }: { outcome: DeathOutcome }) {
   )
 }
 
+function FailedHopeSaveDisplay({ roll }: { roll: number }) {
+  return (
+    <Stack spacing={0.5} sx={{ pt: 1 }}>
+      <Typography variant="body2">Gain {roll} Hope up to your Maximum Hope.</Typography>
+      <Typography variant="body2">
+        <Typography component="span" variant="inherit" sx={{ mr: 0.5 }}>
+          Despair result:
+        </Typography>
+        <Typography component="span" variant="inherit" sx={{ fontWeight: 700 }}>
+          {lookupDespairResult(roll).name}
+        </Typography>
+      </Typography>
+    </Stack>
+  )
+}
+
 function RollResultDisplay({ result }: { result: RollResult | DeathRollResult }) {
   const success = isSuccessOutcome(result.outcome)
-  const { modifier } = result.request
+  const { kind, modifier } = result.request
+  const isHopeSave = kind === 'hope'
 
   return (
     <Stack spacing={0.5} sx={{ alignItems: 'center' }}>
@@ -215,7 +233,8 @@ function RollResultDisplay({ result }: { result: RollResult | DeathRollResult })
         </Typography>
       )}
       {'dead' in result && <DeathOutcomeDisplay outcome={result} />}
-      {!success && (
+      {!success && isHopeSave && <FailedHopeSaveDisplay roll={result.roll} />}
+      {!success && !isHopeSave && (
         <Typography variant="body2" sx={{ pt: 1 }}>
           Lose {STANDARD_HOPE_LOSS} Hope, or {bitOfHopeLoss(result.roll)} Bit of Hope.
         </Typography>
