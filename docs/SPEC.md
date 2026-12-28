@@ -262,8 +262,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - **On Failed Hope Save:**
     - Do **not** show the standard failed-roll Hope-loss subtext (`Lose 1 Hope, or <ones digit> Bit of Hope`).
     - Display a note that the character regains Hope up to the rolled number (capped at `maxHope`), using the format: `Gain <roll> Hope up to your Maximum Hope.` (e.g., `Gain 72 Hope up to your Maximum Hope.`).
-    - Cross-reference the rolled number (`roll`) against the **Despair Table** (`src/domain/data/despairTable.ts`, referencing `docs/rulebook-despair.md`, `0–99` ascending) and display **only the matching result name** on a separate line using the format: `Despair: <Name>` (e.g., `Despair: False Literacy`).
-    - Result names omit the rulebook's stylistic quotation marks.
+    - Cross-reference the rolled number (`roll`) against the **Despair Table** (`src/domain/data/despairTable.ts`, referencing `docs/rulebook-despair.md`, `0–99` ascending) and display **only the matching result name** on a separate line (e.g., `False Literacy`).
     - Despair Table entries are display-only: do **not** render the result description, automatically mutate Hope/Maximum Hope, or auto-roll any secondary dice mentioned in `docs/rulebook-despair.md`.
 - **Death Dialog:**
   - A bespoke control that is mechanically a **Body Save** (target number = `character.saves.body` + optional skill bonus).

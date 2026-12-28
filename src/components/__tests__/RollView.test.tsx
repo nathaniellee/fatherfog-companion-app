@@ -253,7 +253,7 @@ describe('RollView Save roll', () => {
     const results = await rollAndGetResults()
     expect(results.getByText('Failure')).toBeTruthy()
     expect(results.getByText('Gain 72 Hope up to your Maximum Hope.')).toBeTruthy()
-    expect(results.getByText('Despair: False Literacy')).toBeTruthy()
+    expect(results.getByText('False Literacy')).toBeTruthy()
     expect(results.queryByText(/Lose/)).toBeNull()
     expect(localStorage.getItem(CHARACTERS_KEY)).toBe(before)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -266,7 +266,7 @@ describe('RollView Save roll', () => {
     const results = await rollAndGetResults()
     expect(results.getByText('Failure')).toBeTruthy()
     expect(results.getByText('Lose 1 Hope, or 2 Bit of Hope.')).toBeTruthy()
-    expect(results.queryByText(/Despair:/)).toBeNull()
+    expect(results.queryByText(/False Literacy/)).toBeNull()
     expect(results.queryByText(/Gain/)).toBeNull()
   })
 
@@ -275,7 +275,7 @@ describe('RollView Save roll', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Hope/ }))
     const results = await rollAndGetResults()
     expect(results.getByText('Success')).toBeTruthy()
-    expect(results.queryByText(/Despair:/)).toBeNull()
+    expect(results.queryByText(/Only Violence Makes Sense/)).toBeNull()
     expect(results.queryByText(/Gain|Lose/)).toBeNull()
   })
 
