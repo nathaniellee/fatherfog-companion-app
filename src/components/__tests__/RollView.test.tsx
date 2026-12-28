@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyClass, createCharacter } from '../../domain/creation'
+import { lookupDespairResult } from '../../domain/data/despairTable'
 import { createSavedCharacter } from '../../domain/roster'
 import { constantRng, indicesRng } from '../../domain/testing/rng'
 import { ACTIVE_CHARACTER_ID_KEY, CHARACTERS_KEY } from '../../storage/characterStorage'
@@ -266,7 +267,7 @@ describe('RollView Save roll', () => {
     const results = await rollAndGetResults()
     expect(results.getByText('Failure')).toBeTruthy()
     expect(results.getByText('Lose 1 Hope, or 2 Bit of Hope.')).toBeTruthy()
-    expect(results.queryByText(/False Literacy/)).toBeNull()
+    expect(results.queryByText(lookupDespairResult(72).name, { exact: false })).toBeNull()
     expect(results.queryByText(/Gain/)).toBeNull()
   })
 
@@ -275,7 +276,7 @@ describe('RollView Save roll', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Hope/ }))
     const results = await rollAndGetResults()
     expect(results.getByText('Success')).toBeTruthy()
-    expect(results.queryByText(/Only Violence Makes Sense/)).toBeNull()
+    expect(results.queryByText(lookupDespairResult(42).name, { exact: false })).toBeNull()
     expect(results.queryByText(/Gain|Lose/)).toBeNull()
   })
 

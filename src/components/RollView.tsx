@@ -191,8 +191,13 @@ function FailedHopeSaveDisplay({ roll }: { roll: number }) {
   return (
     <Stack spacing={0.5} sx={{ pt: 1 }}>
       <Typography variant="body2">Gain {roll} Hope up to your Maximum Hope.</Typography>
-      <Typography variant="body2" sx={{ fontWeight: 700 }}>
-        {lookupDespairResult(roll).name}
+      <Typography variant="body2">
+        <Typography component="span" variant="inherit" sx={{ mr: 0.5 }}>
+          Despair result:
+        </Typography>
+        <Typography component="span" variant="inherit" sx={{ fontWeight: 700 }}>
+          {lookupDespairResult(roll).name}
+        </Typography>
       </Typography>
     </Stack>
   )
