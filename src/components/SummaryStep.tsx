@@ -23,10 +23,9 @@ export function SummaryStep({
     <CharacterSummary
       title="Summary & Review"
       character={character}
+      // Called while typing, so the draft is never behind what is on screen and Create reacts to a blank field.
       onEditName={onChangeName}
       onEditPronouns={onChangePronouns}
-      // Live, so the draft is never behind what is on screen and Create reacts to a blank field.
-      editIdentityLive
       actions={
         <>
           <Button size="large" onClick={onBack} sx={{ flexShrink: 0 }}>

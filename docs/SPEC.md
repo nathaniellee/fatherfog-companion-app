@@ -26,7 +26,7 @@ The final step of the character creation wizard lets the player review their cha
 
 #### Layout & Section Order
 1. **Character Name & Pronouns** *(inline editable)*
-   - Render **`Character Name`** and **`Pronouns`** as separate top-level section labels matching the visual hierarchy of `Stats`, `Saves`, `Vitals`, etc. (no `Name & Pronouns` wrapper heading), matching the Character Detail View (§7).
+   - Render **`Character Name`** and **`Pronouns`** as separate top-level section labels matching the visual hierarchy of `Stats`, `Saves`, `Vitals`, etc. (no `Name & Pronouns` wrapper heading).
    - Each value sits directly beneath its label in large, touch-friendly text using the same stealth inline-editing component as the Character Detail View (no outlined text-box chrome at rest; tap/click directly to edit inline).
    - No preset selector or randomization controls for `Pronouns`.
    - Both fields remain required (non-empty after trim) to enable the `Create` button.
@@ -323,7 +323,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - The **Actions** cell (and its disabled icon buttons) must stop event propagation (`e.stopPropagation()`) so clicking or tapping in that area never triggers row navigation.
 
 ### Character Detail View (Editable)
-- **Shared Layout:** Reuse the structure and visual presentation of the creation workflow's Summary screen (Step 8, §0: Character Name & Pronouns, Stats/Saves circular badges, Class traits, Vitals, Equipment rucksack & coin value) to minimize duplication. **Skills** diverge from Step 8's plain-text list as specified below.
+- **Purpose & Layout:** The character sheet the player uses at the table. It is separate from the creation workflow's Summary screen (Step 8, §0), which reviews a draft before creation; the two layouts may diverge. Each section is its own card, titled with the section name: `Stats`, `Saves`, `Class`, `Vitals`, `Skills`, `Equipment`. `Character Name` and `Pronouns` share the first card, which has no title.
 - **Navigation:** Replace the creation workflow's `Back` / `Create` buttons with a navigation control returning to the Characters listing view.
 - **Missing Record Handling:** If a user navigates directly to a character ID that does not exist in `localStorage`, show a clean "Character not found" state with a link back to the Characters listing view.
 - **In-Place Editing (Phase 1 — Numeric Fields):**
@@ -345,10 +345,9 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 - **Identity Layout & Editing (Phase 2 — Name & Pronouns):**
   - Omit the `Character Details` page heading and helper subtitle so the view opens directly with the character sheet content.
   - Remove the `Name & Pronouns` section heading.
-  - Render **`Character Name`** and **`Pronouns`** as separate top-level section labels matching the visual hierarchy of `Stats`, `Saves`, `Vitals`, etc., with each editable value directly beneath its label (full width, large touch-friendly text).
+  - Render **`Character Name`** and **`Pronouns`** as separate field labels within the untitled first card, with each editable value directly beneath its label (full width, large touch-friendly text).
   - Both fields support **inline editing** (matching Stats, Saves, and Vitals): clean text at rest, tap/click directly to edit inline, save on Enter or blur, cancel on Escape. Browser autofill and password managers are kept out of both fields.
   - **Validation:** Both fields are required (non-empty after `.trim()`). Trimmed values persist immediately to `localStorage` (`fatherfog_characters_v1`) and refresh `updatedAt`. Submitting an empty/whitespace-only value reverts to the previous saved value rather than clearing the character's identity.
-  - The creation workflow's Summary screen (Step 8, §0) shares these identity sections but keeps its `Summary & Review` heading and edits the draft instead of a saved record.
 - **Skills Display & Detail Dialog (Phase 3 — Character Detail View Only):**
   - Replace the comma-delimited plain-text skills list with interactive **skill pills**, one per owned skill (including skills granted by Coin Stories or Legacy Artifacts, and custom-named skills such as `"Handaxe Specialty"`).
   - Each pill displays the skill's display name and its rank **target modifier** (e.g., `Athletics +10`, `Sneaking +15`, `Cooking +20`), using the existing rank bonuses (`common`: `+10`, `expert`: `+15`, `master`: `+20`).

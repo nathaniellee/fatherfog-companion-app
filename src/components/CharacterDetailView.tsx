@@ -11,7 +11,7 @@ import { setName, setPronouns } from '../domain/personalDetails'
 import type { Character } from '../domain/types'
 import { findCharacter, updateCharacter } from '../storage/characterStorage'
 import { APP_MAX_WIDTH_PX } from '../theme'
-import { CharacterSummary } from './CharacterSummary'
+import { CharacterSheet } from './CharacterSheet'
 
 const BackToCharactersControl = () => (
   <Button component={Link} to="/characters" variant="outlined" size="large" fullWidth>
@@ -55,14 +55,15 @@ function CharacterDetail({ id }: { id: string }) {
 
   return (
     <Box sx={{ maxWidth: APP_MAX_WIDTH_PX, mx: 'auto' }}>
-      <CharacterSummary
-        character={character}
-        interactiveSkills
-        onEditNumber={(field, value) => edit((stored) => setNumericField(stored, field, value))}
-        onEditName={(name) => edit((stored) => setName(stored, name))}
-        onEditPronouns={(pronouns) => edit((stored) => setPronouns(stored, pronouns))}
-        actions={<BackToCharactersControl />}
-      />
+      <Stack spacing={3}>
+        <CharacterSheet
+          character={character}
+          onEditNumber={(field, value) => edit((stored) => setNumericField(stored, field, value))}
+          onEditName={(name) => edit((stored) => setName(stored, name))}
+          onEditPronouns={(pronouns) => edit((stored) => setPronouns(stored, pronouns))}
+        />
+        <BackToCharactersControl />
+      </Stack>
       <Snackbar open={saveFailed} anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>
         <Alert severity="error" variant="filled" onClose={() => setSaveFailed(false)}>
           Your change could not be saved. Browser storage may be full or blocked.
