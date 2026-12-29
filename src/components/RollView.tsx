@@ -3,6 +3,7 @@ import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import { Link } from 'react-router'
 import { lookupDespairResult } from '../domain/data/despairTable'
 import { getSkill } from '../domain/data/skills'
 import {
@@ -49,11 +50,12 @@ interface RollViewProps {
 
 /**
  * Roll view (docs/SPEC.md §6): a Results panel above the Stat / Save / Death controls,
- * with the active character's name underneath.
+ * with a link to the active character underneath.
  * Results are display-only: rolling never changes the saved character.
  */
 export function RollView({ rng = Math.random }: RollViewProps) {
-  const [character] = useState(() => loadActiveCharacter()?.character ?? null)
+  const [saved] = useState(loadActiveCharacter)
+  const character = saved?.character ?? null
   const [openDialog, setOpenDialog] = useState<'stat' | 'save' | 'death' | null>(null)
   const [result, setResult] = useState<RollResult | DeathRollResult | null>(null)
 
@@ -111,11 +113,15 @@ export function RollView({ rng = Math.random }: RollViewProps) {
           Death
         </Button>
       </Stack>
-      {character && (
+      {saved && character && (
         <>
-          <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center', overflowWrap: 'anywhere' }}>
-            {character.name}
-          </Typography>
+          <Button
+            component={Link}
+            to={`/characters/${encodeURIComponent(saved.id)}`}
+            sx={{ alignSelf: 'center', textAlign: 'center', textTransform: 'none', overflowWrap: 'anywhere' }}
+          >
+            {`Character: ${character.name}`}
+          </Button>
           <RollDialog
             open={openDialog === 'stat'}
             title="Stat Check"

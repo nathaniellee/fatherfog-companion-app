@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyClass, createCharacter } from '../../domain/creation'
 import { lookupDespairResult } from '../../domain/data/despairTable'
@@ -10,6 +12,9 @@ import { RollDialog } from '../RollDialog'
 import { RollView } from '../RollView'
 
 afterEach(cleanup)
+
+/** RollView links to the active character, so it needs a router. */
+const renderRollView = (view: ReactElement) => render(view, { wrapper: MemoryRouter })
 
 const TARGETS = [
   { id: 'strength', label: 'Strength', value: 40 },
@@ -139,7 +144,7 @@ describe('RollView Stat roll', () => {
   afterEach(() => localStorage.clear())
 
   it('rolls the selected stat plus skill and shows the result', async () => {
-    render(<RollView rng={indicesRng([44])} />)
+    renderRollView(<RollView rng={indicesRng([44])} />)
     fireEvent.click(screen.getByRole('button', { name: 'Stat' }))
     fireEvent.click(screen.getByRole('button', { name: /Athletics/ }))
     fireEvent.click(screen.getByRole('button', { name: /^Roll$/ }))
@@ -152,7 +157,7 @@ describe('RollView Stat roll', () => {
   })
 
   it('shows Hope-loss subtext on failure', async () => {
-    render(<RollView rng={indicesRng([47])} />)
+    renderRollView(<RollView rng={indicesRng([47])} />)
     fireEvent.click(screen.getByRole('button', { name: 'Stat' }))
     fireEvent.click(screen.getByRole('button', { name: /^Roll$/ }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -163,7 +168,7 @@ describe('RollView Stat roll', () => {
 
   it('disables Stat when there is no character', () => {
     localStorage.clear()
-    render(<RollView />)
+    renderRollView(<RollView />)
     expect(screen.getByRole('button', { name: 'Stat' }).hasAttribute('disabled')).toBe(true)
   })
 })
@@ -183,7 +188,7 @@ describe('RollView Save roll', () => {
   afterEach(() => localStorage.clear())
 
   function openSaveDialog(rolls: number[]) {
-    render(<RollView rng={indicesRng(rolls)} />)
+    renderRollView(<RollView rng={indicesRng(rolls)} />)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   }
 
@@ -297,7 +302,7 @@ describe('RollView Save roll', () => {
   })
 
   it('keeps in-progress selections when the view re-renders, and rolls with them', async () => {
-    const { rerender } = render(<RollView rng={indicesRng([])} />)
+    const { rerender } = renderRollView(<RollView rng={indicesRng([])} />)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     fireEvent.click(screen.getByRole('radio', { name: 'Hope 60' }))
     fireEvent.click(screen.getByRole('button', { name: /Athletics/ }))
@@ -319,7 +324,7 @@ describe('RollView Save roll', () => {
 
   it('disables Save when there is no character', () => {
     localStorage.clear()
-    render(<RollView />)
+    renderRollView(<RollView />)
     expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true)
   })
 })
@@ -340,7 +345,7 @@ describe('RollView Death roll', () => {
   afterEach(() => localStorage.clear())
 
   function openDeathDialog(rolls: number[]) {
-    render(<RollView rng={indicesRng(rolls)} />)
+    renderRollView(<RollView rng={indicesRng(rolls)} />)
     fireEvent.click(screen.getByRole('button', { name: 'Death' }))
   }
 
@@ -408,7 +413,7 @@ describe('RollView Death roll', () => {
   })
 
   it('does not show death results for an ordinary failed Body Save', async () => {
-    render(<RollView rng={indicesRng([47])} />)
+    renderRollView(<RollView rng={indicesRng([47])} />)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     const results = await rollAndGetResults()
     expect(results.getByText('Failure')).toBeTruthy()
@@ -417,7 +422,7 @@ describe('RollView Death roll', () => {
 
   it('disables Death when there is no character', () => {
     localStorage.clear()
-    render(<RollView />)
+    renderRollView(<RollView />)
     expect(screen.getByRole('button', { name: 'Death' }).hasAttribute('disabled')).toBe(true)
   })
 })
@@ -425,7 +430,7 @@ describe('RollView Death roll', () => {
 describe('RollView active character name', () => {
   afterEach(() => localStorage.clear())
 
-  it("displays the active character's name", () => {
+  it("links the active character's name to their detail view", () => {
     const saved = [
       { id: 'c1', name: 'Wren', modified: new Date('2026-01-01') },
       { id: 'c2', name: 'Moss', modified: new Date('2026-01-02') },
@@ -436,8 +441,16 @@ describe('RollView active character name', () => {
     // Not the most recently modified, so the fallback character would fail this.
     localStorage.setItem(ACTIVE_CHARACTER_ID_KEY, 'c1')
 
-    render(<RollView />)
-    expect(screen.getByText('Wren')).toBeTruthy()
-    expect(screen.queryByText('Moss')).toBeNull()
+    render(
+      <MemoryRouter initialEntries={['/dice']}>
+        <Routes>
+          <Route path="/dice" element={<RollView />} />
+          <Route path="/characters/c1" element={<p>Wren's detail view</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.queryByText(/Moss/)).toBeNull()
+    fireEvent.click(screen.getByRole('link', { name: 'Character: Wren' }))
+    expect(screen.getByText("Wren's detail view")).toBeTruthy()
   })
 })
