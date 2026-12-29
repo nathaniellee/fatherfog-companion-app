@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import { applyClass, createCharacter } from '../../domain/creation'
+import { getClass } from '../../domain/data/classes'
 import { getSkill } from '../../domain/data/skills'
 import { type NumericField, getNumericField } from '../../domain/numericFields'
 import { createSavedCharacter } from '../../domain/roster'
@@ -185,6 +186,35 @@ describe('CharacterDetailView editing', () => {
     edit('Strength', '20')
     expect(screen.getByRole('alert').textContent).toContain('could not be saved')
     expect(field('Strength').value).toBe('40')
+  })
+})
+
+describe('CharacterDetailView sections', () => {
+  const fieldsIn = (section: string) =>
+    within(screen.getByRole('region', { name: section }))
+      .queryAllByRole('textbox')
+      .map((input) => input.getAttribute('aria-label'))
+
+  it('groups the editable fields under their section', () => {
+    open()
+    expect(fieldsIn('Stats')).toEqual(['Strength', 'Intellect', 'Will'])
+    expect(fieldsIn('Saves')).toEqual(['Body', 'Mind', 'Spirit'])
+    expect(new Set(fieldsIn('Vitals'))).toEqual(
+      new Set(['Current Health', 'Maximum Health', 'Current Hope', 'Maximum Hope']),
+    )
+  })
+
+  it('shows the class and equipment read-only in their own sections', () => {
+    open()
+    const section = (name: string) => within(screen.getByRole('region', { name }))
+    expect(section('Class').getByText(getClass('worker').name)).toBeTruthy()
+    expect(section('Equipment').getByText('Rucksack')).toBeTruthy()
+    expect([...fieldsIn('Class'), ...fieldsIn('Equipment')]).toEqual([])
+  })
+
+  it.each(IDENTITY_FIELDS)('keeps %s outside the titled sections', (label) => {
+    open()
+    expect(field(label).closest('section')).toBeNull()
   })
 })
 
