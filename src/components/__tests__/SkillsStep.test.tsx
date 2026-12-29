@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useEffect, useState } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   applyClass,
@@ -65,6 +65,18 @@ describe('SkillsStep with Coin Story / Legacy Artifact skills', () => {
 
     expect(latest().skills).toEqual(initial.skills)
     expect(latest().skills.filter((s) => s.skillId === 'Hiding')).toHaveLength(1)
+  })
+
+  it('shows the Skill Point balance in the Buy Skills header and updates it on purchase', () => {
+    render(<Harness initial={granted()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Buy Skills' }))
+
+    const header = screen.getByRole('heading', { name: 'Buy Skills' }).closest('header') as HTMLElement
+    const balance = within(header).getByRole('status')
+    expect(balance.getAttribute('aria-label')).toBe('5 of 5 Skill Points available')
+
+    fireEvent.click(checkbox(/^Fishing/))
+    expect(balance.getAttribute('aria-label')).toBe('0 of 5 Skill Points available')
   })
 
   it('choosing the granted skill as a class skill turns it into +5 Skill Points', () => {

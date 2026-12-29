@@ -7,10 +7,12 @@ import type { SkillId } from '../domain/types'
 interface SkillPointsBadgeProps {
   available: number
   total: number
+  /** Smaller pill with a shorter visible label, for tight spots such as a header. */
+  compact?: boolean
 }
 
 /** Pill showing remaining Skill Points, announced politely as it changes. */
-export function SkillPointsBadge({ available, total }: SkillPointsBadgeProps) {
+export function SkillPointsBadge({ available, total, compact = false }: SkillPointsBadgeProps) {
   return (
     <Box
       role="status"
@@ -19,9 +21,10 @@ export function SkillPointsBadge({ available, total }: SkillPointsBadgeProps) {
       sx={{
         display: 'inline-flex',
         alignItems: 'baseline',
-        gap: 1,
-        px: 2,
-        py: 0.75,
+        gap: compact ? 0.5 : 1,
+        px: compact ? 1.5 : 2,
+        py: compact ? 0.25 : 0.75,
+        whiteSpace: compact ? 'nowrap' : undefined,
         borderRadius: 999,
         border: 2,
         borderColor: available > 0 ? 'primary.main' : 'divider',
@@ -29,11 +32,11 @@ export function SkillPointsBadge({ available, total }: SkillPointsBadgeProps) {
         alignSelf: 'flex-start',
       }}
     >
-      <Typography component="span" sx={{ fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>
+      <Typography component="span" sx={{ fontSize: compact ? 20 : 24, fontWeight: 700, lineHeight: 1.1 }}>
         {available}
       </Typography>
       <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>
-        / {total} Skill Points available
+        / {total} {compact ? 'points' : 'Skill Points available'}
       </Typography>
     </Box>
   )

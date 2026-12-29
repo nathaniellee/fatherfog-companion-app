@@ -103,7 +103,7 @@ interface BuySkillsViewProps {
   onClose: () => void
 }
 
-/** Full-height slide-in for spending Skill Points across the three tiers. */
+/** Full-height slide-in for spending Skill Points; the sticky header keeps the balance in view. */
 export function BuySkillsView({ open, character, onToggleSkill, onClose }: BuySkillsViewProps) {
   const [describing, setDescribing] = useState<SkillId | null>(null)
   const available = availableSkillPoints(character)
@@ -141,9 +141,12 @@ export function BuySkillsView({ open, character, onToggleSkill, onClose }: BuySk
           <Button size="large" onClick={onClose} sx={{ flexShrink: 0 }}>
             Back
           </Button>
-          <Typography variant="h6" component="h2" id={titleId}>
+          <Typography variant="h6" component="h2" id={titleId} sx={{ lineHeight: 1.2 }}>
             Buy Skills
           </Typography>
+          <Box sx={{ ml: 'auto', flexShrink: 0 }}>
+            <SkillPointsBadge compact available={available} total={character.skillPoints} />
+          </Box>
         </Stack>
       </Box>
 
@@ -155,7 +158,6 @@ export function BuySkillsView({ open, character, onToggleSkill, onClose }: BuySk
               skills={classSkillIds(character)}
               emptyText="No class skills chosen yet."
             />
-            <SkillPointsBadge available={available} total={character.skillPoints} />
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               Buying a skill costs {SKILL_COST} Skill Points. Press and hold a skill to read its
               description.
