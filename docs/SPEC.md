@@ -245,7 +245,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 ---
 
 ## 6. Roll View: Stat Checks, Saves & Death Saves
-- **Layout:** A **Results** panel at the top of the view, three primary controls below it (`Stat` | `Save` | `Death`), and a subtle, low-emphasis indicator showing the **active character's name** underneath the controls (e.g., `Rolling as: <Name>` or just the name). Each control opens its own dialog.
+- **Layout:** A **Results** panel at the top of the view, three primary controls below it (`Stat` | `Save` | `Death`), and a low-emphasis `Character: <Name>` text button underneath the controls (styled like the roll dialogs' `Back`), showing the **active character's name** and opening that character's detail view (§7). Each control opens its own dialog.
 - **Empty State (no character created or selected):** Show an initial splash screen (in the style of the Mothership Companion App) that funnels the user to character creation instead of the Results panel and controls.
 - **Resolution (all rolls, `d100` read as `00–99`):**
   - **Success:** `roll < targetNumber` (`00` always succeeds); **Failure:** `roll >= targetNumber` (`99` always fails).
