@@ -88,7 +88,7 @@ export function EquipmentStep({ character, onSelectRucksack, onConfirm, onBack }
                   borderRadius: 2,
                   border: 2,
                   borderColor: checked ? 'primary.main' : 'divider',
-                  bgcolor: checked ? 'rgba(201, 212, 197, 0.08)' : 'background.default',
+                  bgcolor: checked ? 'action.selected' : 'background.default',
                   transition: 'border-color 150ms, background-color 150ms',
                   '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'secondary.main', outlineOffset: 2 },
                 }}
