@@ -68,7 +68,7 @@ export function SplitPill({ label, pool, onCommit }: SplitPillProps) {
           </Typography>
         </Box>
         <Box sx={{ width: 2, bgcolor: 'primary.main' }} aria-hidden />
-        <Box sx={{ ...HALF, bgcolor: 'rgba(201, 212, 197, 0.08)', ...surface }}>
+        <Box sx={{ ...HALF, bgcolor: 'background.paper', ...surface }}>
           {renderValue('max', 'Maximum')}
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             Maximum

@@ -18,12 +18,21 @@ export const INLINE_ENTRY_SURFACE_SX = {
 
 export const theme = createTheme({
   palette: {
-    mode: 'dark',
-    primary: { main: '#c9d4c5', contrastText: '#14181a' },
-    secondary: { main: '#8fa3ad' },
-    background: { default: '#14181a', paper: '#1d2326' },
-    text: { primary: '#e6ebe4', secondary: '#9aa6a0' },
-    divider: 'rgba(201, 212, 197, 0.16)',
+    mode: 'light',
+    primary: { main: '#2f4a3e', contrastText: '#ffffff' },
+    secondary: { main: '#4a6270', contrastText: '#ffffff' },
+    success: { main: '#2a6a3a' },
+    error: { main: '#b3261e' },
+    warning: { main: '#8a5200' },
+    info: { main: '#2b5f7d' },
+    background: { default: '#f4f6f4', paper: '#ffffff' },
+    text: { primary: '#1a1f1c', secondary: '#55605a' },
+    divider: 'rgba(26, 31, 28, 0.16)',
+    action: {
+      active: '#55605a',
+      hover: 'rgba(47, 74, 62, 0.04)',
+      selected: 'rgba(47, 74, 62, 0.08)',
+    },
   },
   shape: { borderRadius: 10 },
   typography: {
@@ -45,6 +54,12 @@ export const theme = createTheme({
     MuiIconButton: {
       styleOverrides: {
         root: { width: MIN_TOUCH_TARGET_PX, height: MIN_TOUCH_TARGET_PX },
+      },
+    },
+    MuiStepIcon: {
+      styleOverrides: {
+        // Upcoming steps: MUI's default grey is too light behind the white step number.
+        root: { '&:not(.Mui-active):not(.Mui-completed)': { color: '#6b756f' } },
       },
     },
     MuiInputBase: {

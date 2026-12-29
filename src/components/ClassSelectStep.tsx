@@ -80,7 +80,7 @@ export function ClassSelectStep({ initialClassId, onConfirm, onBack }: ClassSele
                   borderRadius: 2,
                   border: 2,
                   borderColor: checked ? 'primary.main' : 'divider',
-                  bgcolor: checked ? 'rgba(201, 212, 197, 0.08)' : 'background.default',
+                  bgcolor: checked ? 'action.selected' : 'background.default',
                   transition: 'border-color 150ms, background-color 150ms',
                   '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'secondary.main', outlineOffset: 2 },
                 }}
@@ -117,7 +117,7 @@ export function ClassSelectStep({ initialClassId, onConfirm, onBack }: ClassSele
                       <span>{entry.kind === 'stat' ? STAT_LABELS[entry.key] : SAVE_LABELS[entry.key]}</span>
                       <Box
                         component="span"
-                        sx={{ fontWeight: 700, color: entry.value < 0 ? 'error.light' : 'text.primary' }}
+                        sx={{ fontWeight: 700, color: entry.value < 0 ? 'error.main' : 'text.primary' }}
                       >
                         {formatSigned(entry.value)}
                       </Box>

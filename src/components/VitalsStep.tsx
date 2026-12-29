@@ -59,7 +59,7 @@ export function VitalsStep({ health, hope, onConfirm, onBack }: VitalsStepProps)
           <Box
             id={infoId}
             role="note"
-            sx={{ p: 1.5, borderRadius: 2, bgcolor: 'rgba(143, 163, 173, 0.12)', borderLeft: 3, borderColor: 'secondary.main' }}
+            sx={{ p: 1.5, borderRadius: 2, bgcolor: 'action.hover', borderLeft: 3, borderColor: 'secondary.main' }}
           >
             <Typography variant="body2">
               <strong>Health</strong> equals your final <strong>Strength</strong> (after class

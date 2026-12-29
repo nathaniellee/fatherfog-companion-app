@@ -51,7 +51,12 @@ const linkProps = (destination: Destination, activeCharacterId: string | null, p
 function TopNavigation({ activeCharacterId }: NavigationProps) {
   const { pathname } = useLocation()
   return (
-    <AppBar position="sticky" color="default">
+    <AppBar
+      position="sticky"
+      color="default"
+      elevation={0}
+      sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}
+    >
       <Toolbar sx={{ gap: 1 }}>
         <Typography sx={{ flexGrow: 1, fontWeight: 700 }}>Fatherfog 0e</Typography>
         <Box component="nav" aria-label="Main" sx={{ display: 'flex', gap: 1 }}>
