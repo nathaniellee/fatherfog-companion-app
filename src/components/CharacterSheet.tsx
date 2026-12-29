@@ -54,6 +54,19 @@ export function CharacterSheet({ character, onEditName, onEditPronouns, onEditNu
         </Box>
       </SectionCard>
 
+      <SectionCard title="Vitals">
+        <SplitPill
+          label="Health"
+          pool={character.health}
+          onCommit={(part, value) => onEditNumber(part === 'max' ? 'maxHealth' : 'currentHealth', value)}
+        />
+        <SplitPill
+          label="Hope"
+          pool={character.hope}
+          onCommit={(part, value) => onEditNumber(part === 'max' ? 'maxHope' : 'currentHope', value)}
+        />
+      </SectionCard>
+
       <SectionCard title="Stats">
         <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
           {STAT_KEYS.map((key) => (
@@ -83,19 +96,6 @@ export function CharacterSheet({ character, onEditName, onEditPronouns, onEditNu
       <SectionCard title="Class">
         <Typography>{cls?.name ?? '—'}</Typography>
         {cls && <ClassTraitList traits={cls.traits} headingComponent="h4" />}
-      </SectionCard>
-
-      <SectionCard title="Vitals">
-        <SplitPill
-          label="Health"
-          pool={character.health}
-          onCommit={(part, value) => onEditNumber(part === 'max' ? 'maxHealth' : 'currentHealth', value)}
-        />
-        <SplitPill
-          label="Hope"
-          pool={character.hope}
-          onCommit={(part, value) => onEditNumber(part === 'max' ? 'maxHope' : 'currentHope', value)}
-        />
       </SectionCard>
 
       <SectionCard title="Skills">

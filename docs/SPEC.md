@@ -323,7 +323,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - The **Actions** cell (and its disabled icon buttons) must stop event propagation (`e.stopPropagation()`) so clicking or tapping in that area never triggers row navigation.
 
 ### Character Detail View (Editable)
-- **Purpose & Layout:** The character sheet the player uses at the table. It is separate from the creation workflow's Summary screen (Step 8, §0), which reviews a draft before creation; the two layouts may diverge. Each section is its own card, titled with the section name: `Stats`, `Saves`, `Class`, `Vitals`, `Skills`, `Equipment`. `Character Name` and `Pronouns` share the first card, which has no title.
+- **Purpose & Layout:** The character sheet the player uses at the table. It is separate from the creation workflow's Summary screen (Step 8, §0), which reviews a draft before creation; the two layouts may diverge. `Character Name` and `Pronouns` share the first card, which has no title. Each remaining section is its own card, titled with the section name, in this order: `Vitals`, `Stats`, `Saves`, `Class`, `Skills`, `Equipment`. `Vitals` comes first because players need it most during play.
 - **Navigation:** Replace the creation workflow's `Back` / `Create` buttons with a navigation control returning to the Characters listing view.
 - **Missing Record Handling:** If a user navigates directly to a character ID that does not exist in `localStorage`, show a clean "Character not found" state with a link back to the Characters listing view.
 - **In-Place Editing (Phase 1 — Numeric Fields):**
