@@ -6,7 +6,7 @@ import App from '../../App'
 import { applyClass, createCharacter } from '../../domain/creation'
 import { getClass } from '../../domain/data/classes'
 import { getSkill } from '../../domain/data/skills'
-import { type NumericField, getNumericField } from '../../domain/numericFields'
+import { type VitalField, getNumericField } from '../../domain/numericFields'
 import { createSavedCharacter } from '../../domain/roster'
 import { constantRng } from '../../domain/testing/rng'
 import type { OwnedSkill } from '../../domain/types'
@@ -48,51 +48,49 @@ const edit = (name: string, text: string) => {
 }
 const wren = () => findCharacter('Wren')!
 
-const FIELDS: readonly [label: string, field: NumericField][] = [
-  ['Strength', 'strength'],
-  ['Intellect', 'intellect'],
-  ['Will', 'will'],
-  ['Body', 'body'],
-  ['Mind', 'mind'],
-  ['Spirit', 'spirit'],
+const VITALS: readonly [label: string, field: VitalField][] = [
   ['Current Health', 'currentHealth'],
   ['Maximum Health', 'maxHealth'],
   ['Current Hope', 'currentHope'],
   ['Maximum Hope', 'maxHope'],
 ]
 
-const IDENTITY_FIELDS: readonly [label: string, key: 'name' | 'pronouns'][] = [
-  ['Character Name', 'name'],
-  ['Pronouns', 'pronouns'],
-]
+/** The value (definition) shown for a label (term). */
+const definition = (label: string) => {
+  const index = screen.getAllByRole('term').findIndex((term) => term.textContent === label)
+  return screen.getAllByRole('definition')[index]
+}
+const badge = (label: string, value: number) => screen.getByLabelText(`${label}: ${value}`)
 
 describe('CharacterDetailView editing', () => {
-  it.each(FIELDS)('saves an edited %s, which survives a reload', (label, key) => {
+  it.each(VITALS)('saves an edited %s, which survives a reload', (label, key) => {
     const view = open()
     edit(label, '17')
     expect(getNumericField(wren().character, key)).toBe(17)
+    expect(Date.parse(wren().updatedAt)).toBeGreaterThan(Date.parse(CREATED))
 
     view.unmount()
     open()
     expect(field(label).value).toBe('17')
   })
 
-  it('offers inputs for the name, pronouns and numeric fields only', () => {
+  it('offers inputs for the Vitals only', () => {
     open()
     const names = screen.getAllByRole('textbox').map((input) => input.getAttribute('aria-label'))
-    expect(new Set(names)).toEqual(new Set(['Character Name', 'Pronouns', ...FIELDS.map(([label]) => label)]))
+    expect(new Set(names)).toEqual(new Set(VITALS.map(([label]) => label)))
   })
 
   it('selects the whole number on focus, ready to be replaced', async () => {
     open()
-    act(() => field('Strength').focus())
-    await waitFor(() => expect([field('Strength').selectionStart, field('Strength').selectionEnd]).toEqual([0, 2]))
+    act(() => field('Maximum Health').focus())
+    await waitFor(() =>
+      expect([field('Maximum Health').selectionStart, field('Maximum Health').selectionEnd]).toEqual([0, 2]),
+    )
   })
 
-  it('shows the coupled Health changes when Strength is edited', () => {
+  it('shows the current Health lowered with its maximum', () => {
     open()
-    edit('Strength', '20')
-    expect(field('Maximum Health').value).toBe('20')
+    edit('Maximum Health', '20')
     expect(field('Current Health').value).toBe('20')
     expect(wren().character.health).toEqual({ current: 20, max: 20 })
   })
@@ -101,8 +99,8 @@ describe('CharacterDetailView editing', () => {
     open()
     edit('Current Hope', '150')
     expect(field('Current Hope').value).toBe('100')
-    edit('Body', '-4')
-    expect(field('Body').value).toBe('0')
+    edit('Current Health', '-4')
+    expect(field('Current Health').value).toBe('0')
   })
 
   it('does not save or clamp anything until the entry is committed', () => {
@@ -118,61 +116,23 @@ describe('CharacterDetailView editing', () => {
 
   it('discards the entry on Escape', () => {
     open()
-    type('Will', '3')
-    fireEvent.keyDown(field('Will'), { key: 'Escape' })
-    act(() => field('Will').blur())
-    expect(field('Will').value).toBe(String(wren().character.stats.will))
+    type('Current Hope', '3')
+    fireEvent.keyDown(field('Current Hope'), { key: 'Escape' })
+    act(() => field('Current Hope').blur())
+    expect(field('Current Hope').value).toBe('100')
     expect(wren()).toEqual(saved('Wren'))
   })
 
-  it.each(['', '1.5', 'abc', '40'])('leaves the saved record untouched when Strength is entered as %j', (text) => {
+  it.each(['', '1.5', 'abc', '40'])('leaves the saved record untouched when Maximum Health is entered as %j', (text) => {
     open()
-    edit('Strength', text)
-    expect(field('Strength').value).toBe('40')
-    expect(wren()).toEqual(saved('Wren'))
-  })
-
-  it.each(IDENTITY_FIELDS)('saves a trimmed %s, which survives a reload', (label, key) => {
-    const view = open()
-    edit(label, '  New Value ')
-    expect(field(label).value).toBe('New Value')
-    expect(wren().character).toEqual({ ...saved('Wren').character, [key]: 'New Value' })
-    expect(Date.parse(wren().updatedAt)).toBeGreaterThan(Date.parse(CREATED))
-
-    view.unmount()
-    open()
-    expect(field(label).value).toBe('New Value')
-  })
-
-  it.each(IDENTITY_FIELDS)('saves the %s on Enter, not while typing', (label, key) => {
-    open()
-    type(label, 'New Value')
-    expect(wren()).toEqual(saved('Wren'))
-    fireEvent.keyDown(field(label), { key: 'Enter' })
-    expect(wren().character[key]).toBe('New Value')
-  })
-
-  it.each(IDENTITY_FIELDS)('discards a changed %s on Escape', (label, key) => {
-    open()
-    type(label, 'New Value')
-    fireEvent.keyDown(field(label), { key: 'Escape' })
-    act(() => field(label).blur())
-    expect(field(label).value).toBe(saved('Wren').character[key])
-    expect(wren()).toEqual(saved('Wren'))
-  })
-
-  it.each(
-    IDENTITY_FIELDS.flatMap(([label, key]) => ['', '   ', ` ${saved('Wren').character[key]} `].map((text) => [label, text, key] as const)),
-  )('leaves the saved record untouched when %s is entered as %j', (label, text, key) => {
-    open()
-    edit(label, text)
-    expect(field(label).value).toBe(saved('Wren').character[key])
+    edit('Maximum Health', text)
+    expect(field('Maximum Health').value).toBe('40')
     expect(wren()).toEqual(saved('Wren'))
   })
 
   it('moves the edited character to the top of the list', () => {
     open()
-    edit('Will', '12')
+    edit('Current Hope', '12')
     fireEvent.click(screen.getByRole('link', { name: 'Select Character' }))
     const rows = screen.getAllByRole('row', { name: /^View / }).map((row) => row.getAttribute('aria-label'))
     expect(rows).toEqual(['View Wren', 'View Ash'])
@@ -183,9 +143,42 @@ describe('CharacterDetailView editing', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError')
     })
-    edit('Strength', '20')
+    edit('Maximum Health', '20')
     expect(screen.getByRole('alert').textContent).toContain('could not be saved')
-    expect(field('Strength').value).toBe('40')
+    expect(field('Maximum Health').value).toBe('40')
+  })
+})
+
+describe('CharacterDetailView read-only values', () => {
+  const READ_ONLY: [label: string, value: string, find: () => HTMLElement][] = [
+    ['Character Name', 'Wren', () => definition('Character Name')],
+    ['Pronouns', 'SHE / HER', () => definition('Pronouns')],
+    ['Strength', '40', () => badge('Strength', 40)],
+    ['Intellect', '30', () => badge('Intellect', 30)],
+    ['Will', '30', () => badge('Will', 30)],
+    ['Body', '30', () => badge('Body', 30)],
+    ['Mind', '30', () => badge('Mind', 30)],
+    ['Spirit', '30', () => badge('Spirit', 30)],
+  ]
+
+  it.each(READ_ONLY)('shows %s as %s, not editable by click, tap or keyboard', (_, value, find) => {
+    open()
+    const inputs = screen.getAllByRole('textbox')
+    const element = find()
+    expect(element.textContent).toBe(value)
+    expect(element.closest('[tabindex], [contenteditable], button, a, input')).toBeNull()
+
+    fireEvent.pointerDown(element, { pointerType: 'touch' })
+    fireEvent.pointerUp(element, { pointerType: 'touch' })
+    fireEvent.click(element)
+    fireEvent.doubleClick(element)
+    act(() => element.focus())
+    expect(document.activeElement).toBe(document.body)
+    for (const key of ['Enter', ' ', '5', 'Backspace']) fireEvent.keyDown(element, { key })
+
+    expect(screen.getAllByRole('textbox')).toEqual(inputs)
+    expect(find().textContent).toBe(value)
+    expect(wren()).toEqual(saved('Wren'))
   })
 })
 
@@ -195,10 +188,15 @@ describe('CharacterDetailView sections', () => {
       .queryAllByRole('textbox')
       .map((input) => input.getAttribute('aria-label'))
 
-  it('groups the editable fields under their section', () => {
+  const labelsIn = (section: string) =>
+    within(screen.getByRole('region', { name: section }))
+      .getAllByLabelText(/: \d+$/)
+      .map((element) => element.getAttribute('aria-label'))
+
+  it('groups the values under their section', () => {
     open()
-    expect(fieldsIn('Stats')).toEqual(['Strength', 'Intellect', 'Will'])
-    expect(fieldsIn('Saves')).toEqual(['Body', 'Mind', 'Spirit'])
+    expect(labelsIn('Stats')).toEqual(['Strength: 40', 'Intellect: 30', 'Will: 30'])
+    expect(labelsIn('Saves')).toEqual(['Body: 30', 'Mind: 30', 'Spirit: 30'])
     expect(new Set(fieldsIn('Vitals'))).toEqual(
       new Set(['Current Health', 'Maximum Health', 'Current Hope', 'Maximum Hope']),
     )
@@ -212,9 +210,9 @@ describe('CharacterDetailView sections', () => {
     expect([...fieldsIn('Class'), ...fieldsIn('Equipment')]).toEqual([])
   })
 
-  it.each(IDENTITY_FIELDS)('keeps %s outside the titled sections', (label) => {
+  it.each(['Character Name', 'Pronouns'])('keeps %s outside the titled sections', (label) => {
     open()
-    expect(field(label).closest('section')).toBeNull()
+    expect(definition(label).closest('section')).toBeNull()
   })
 })
 

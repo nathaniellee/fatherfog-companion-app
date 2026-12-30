@@ -7,7 +7,6 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { Link, useParams } from 'react-router'
 import { setNumericField } from '../domain/numericFields'
-import { setName, setPronouns } from '../domain/personalDetails'
 import type { Character } from '../domain/types'
 import { findCharacter, updateCharacter } from '../storage/characterStorage'
 import { APP_MAX_WIDTH_PX } from '../theme'
@@ -19,7 +18,7 @@ const BackToCharactersControl = () => (
   </Button>
 )
 
-/** One saved character, with its name, pronouns and numeric fields editable in place. */
+/** One saved character, with its Vitals editable in place. */
 export function CharacterDetailView() {
   const { id = '' } = useParams()
   return <CharacterDetail key={id} id={id} />
@@ -58,9 +57,7 @@ function CharacterDetail({ id }: { id: string }) {
       <Stack spacing={3}>
         <CharacterSheet
           character={character}
-          onEditNumber={(field, value) => edit((stored) => setNumericField(stored, field, value))}
-          onEditName={(name) => edit((stored) => setName(stored, name))}
-          onEditPronouns={(pronouns) => edit((stored) => setPronouns(stored, pronouns))}
+          onEditVital={(field, value) => edit((stored) => setNumericField(stored, field, value))}
         />
         <BackToCharactersControl />
       </Stack>

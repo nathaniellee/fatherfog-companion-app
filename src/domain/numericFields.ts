@@ -1,12 +1,10 @@
 /**
- * Editing a saved character's numeric fields (docs/SPEC.md §7): integer
- * validation, bounds, and the Strength → Health and maximum → current couplings.
+ * Editing a saved character's Vitals (docs/SPEC.md §7): integer validation,
+ * bounds, and the maximum → current coupling.
  */
-import { SAVE_KEYS, STAT_KEYS } from './creation'
-import type { Character, Pool, SaveKey, StatKey } from './types'
+import type { Character, Pool } from './types'
 
 export type VitalField = 'currentHealth' | 'maxHealth' | 'currentHope' | 'maxHope'
-export type NumericField = StatKey | SaveKey | VitalField
 
 export const MIN_NUMERIC_FIELD_VALUE = 0
 
@@ -18,15 +16,10 @@ export function parseIntegerEntry(raw: string): number | null {
   return Number.isSafeInteger(value) ? value : null
 }
 
-const isStat = (field: NumericField): field is StatKey => (STAT_KEYS as readonly string[]).includes(field)
-const isSave = (field: NumericField): field is SaveKey => (SAVE_KEYS as readonly string[]).includes(field)
-
 const withCurrent = ({ max }: Pool, value: number): Pool => ({ current: Math.min(value, max), max })
 const withMax = ({ current }: Pool, max: number): Pool => ({ current: Math.min(current, max), max })
 
-export function getNumericField(character: Character, field: NumericField): number {
-  if (isStat(field)) return character.stats[field]
-  if (isSave(field)) return character.saves[field]
+export function getNumericField(character: Character, field: VitalField): number {
   switch (field) {
     case 'currentHealth':
       return character.health.current
@@ -39,14 +32,7 @@ export function getNumericField(character: Character, field: NumericField): numb
   }
 }
 
-function applyNumericField(character: Character, field: NumericField, value: number): Character {
-  if (isStat(field)) {
-    const stats = { ...character.stats, [field]: value }
-    return field === 'strength'
-      ? { ...character, stats, health: withMax(character.health, value) }
-      : { ...character, stats }
-  }
-  if (isSave(field)) return { ...character, saves: { ...character.saves, [field]: value } }
+function applyNumericField(character: Character, field: VitalField, value: number): Character {
   switch (field) {
     case 'currentHealth':
       return { ...character, health: withCurrent(character.health, value) }
@@ -62,11 +48,9 @@ function applyNumericField(character: Character, field: NumericField, value: num
 /**
  * Sets one field, clamped to its bounds, as a new character. Returns the same
  * `character` when nothing changes: `value` is not an integer, or the field
- * already holds it (so re-entering Strength keeps a separately edited maximum Health).
- *
- * `baseStats` / `baseSaves` keep the original rolls.
+ * already holds it.
  */
-export function setNumericField(character: Character, field: NumericField, value: number): Character {
+export function setNumericField(character: Character, field: VitalField, value: number): Character {
   if (!Number.isSafeInteger(value)) return character
   const next = applyNumericField(character, field, Math.max(MIN_NUMERIC_FIELD_VALUE, value))
   return getNumericField(next, field) === getNumericField(character, field) ? character : next
