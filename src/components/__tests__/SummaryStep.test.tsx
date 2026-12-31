@@ -126,9 +126,12 @@ describe('SummaryStep read-only sections', () => {
   it('shows current and maximum health and hope', () => {
     const initial = { ...worker(), health: { current: 25, max: 40 }, hope: { current: 80, max: 90 } }
     render(<Harness initial={initial} />)
-    const vitals = within(section('Vitals'))
-    expect(vitals.getByRole('group', { name: 'Health: 25 of 40' }).textContent).toBe('25Current40Maximum')
-    expect(vitals.getByRole('group', { name: 'Hope: 80 of 90' }).textContent).toBe('80Current90Maximum')
+    const valuesIn = (name: string) =>
+      within(within(section('Vitals')).getByRole('group', { name }))
+        .getAllByText(/^\d+$/)
+        .map((value) => value.textContent)
+    expect(valuesIn('Health: 25 of 40')).toEqual(['25', '40'])
+    expect(valuesIn('Hope: 80 of 90')).toEqual(['80', '90'])
   })
 
   it('lists skills, including a Coin Story skill, separated by commas', () => {

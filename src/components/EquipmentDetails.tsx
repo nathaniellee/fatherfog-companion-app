@@ -9,7 +9,6 @@ type DetailRow = readonly [label: string, value: string | number]
 function equipmentRows(character: Character): DetailRow[] {
   const { broochIndex, trinketIndex } = character
   return [
-    ['Rucksack', character.rucksackId ?? '—'],
     ['Rations', character.rations],
     ['Equipment', character.inventory.map(inventoryItemLabel).join(', ') || 'None'],
     ['Coin', character.coin],
@@ -19,11 +18,20 @@ function equipmentRows(character: Character): DetailRow[] {
   ]
 }
 
-/** Read-only label/value rows for a character's rucksack, coin and flavor items. */
-export function EquipmentDetails({ character }: { character: Character }) {
+interface EquipmentDetailsProps {
+  character: Character
+  /** Adds the chosen rucksack, which only matters while creating a character. */
+  showRucksack?: boolean
+}
+
+/** Read-only label/value rows for a character's gear, coin and flavor items. */
+export function EquipmentDetails({ character, showRucksack = false }: EquipmentDetailsProps) {
+  const rows = equipmentRows(character)
+  if (showRucksack) rows.unshift(['Rucksack', character.rucksackId ?? '—'])
+
   return (
     <Stack component="dl" spacing={1} sx={{ m: 0 }}>
-      {equipmentRows(character).map(([label, value]) => (
+      {rows.map(([label, value]) => (
         <Stack key={label} direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
           <Typography component="dt" sx={{ color: 'text.secondary', flexShrink: 0 }}>
             {label}

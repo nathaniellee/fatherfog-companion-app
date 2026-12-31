@@ -1,8 +1,10 @@
 import Box from '@mui/material/Box'
 import InputBase from '@mui/material/InputBase'
 import Typography from '@mui/material/Typography'
+import { VALUE_FONT_PX } from '../theme'
 
-const BADGE_SIZE_PX = 88
+/** Fits the ring closely around a three-digit value. */
+const BADGE_SIZE_PX = 64
 
 interface AttributeBadgeProps {
   label: string
@@ -67,13 +69,13 @@ export function AttributeBadge({
                 style: { textAlign: 'center' },
               },
             }}
-            sx={{ width: 64, fontSize: 32, fontWeight: 700, '& input': { p: 0 } }}
+            sx={{ width: '100%', fontSize: VALUE_FONT_PX, fontWeight: 700, '& input': { p: 0 } }}
           />
         ) : (
           <Typography
             component="span"
             aria-label={`${label}: ${value ?? 'not rolled'}`}
-            sx={{ fontSize: 32, fontWeight: 700, color: value === null ? 'text.secondary' : 'text.primary' }}
+            sx={{ fontSize: VALUE_FONT_PX, fontWeight: 700, color: value === null ? 'text.secondary' : 'text.primary' }}
           >
             {value ?? '—'}
           </Typography>

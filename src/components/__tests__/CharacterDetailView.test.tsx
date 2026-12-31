@@ -206,7 +206,8 @@ describe('CharacterDetailView sections', () => {
     open()
     const section = (name: string) => within(screen.getByRole('region', { name }))
     expect(section('Class').getByText(getClass('worker').name)).toBeTruthy()
-    expect(section('Equipment').getByText('Rucksack')).toBeTruthy()
+    expect(section('Equipment').getByText('Rations')).toBeTruthy()
+    expect(section('Equipment').queryByText('Rucksack')).toBeNull() // Only matters during creation.
     expect([...fieldsIn('Class'), ...fieldsIn('Equipment')]).toEqual([])
   })
 

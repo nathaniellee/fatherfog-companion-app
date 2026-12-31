@@ -82,8 +82,10 @@ export function CharacterSummary({ title, character, onEditName, onEditPronouns,
         </SummarySection>
 
         <SummarySection title="Vitals">
-          <SplitPill label="Health" pool={character.health} />
-          <SplitPill label="Hope" pool={character.hope} />
+          <Stack direction="row" spacing={1.5}>
+            <SplitPill label="Health" pool={character.health} />
+            <SplitPill label="Hope" pool={character.hope} />
+          </Stack>
         </SummarySection>
 
         <SummarySection title="Skills">
@@ -91,7 +93,7 @@ export function CharacterSummary({ title, character, onEditName, onEditPronouns,
         </SummarySection>
 
         <SummarySection title="Equipment">
-          <EquipmentDetails character={character} />
+          <EquipmentDetails character={character} showRucksack />
         </SummarySection>
 
         <Stack direction="row" spacing={1.5} sx={{ pt: 1, borderTop: 1, borderColor: 'divider' }}>
