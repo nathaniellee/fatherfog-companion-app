@@ -3,7 +3,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { SAVE_KEYS, STAT_KEYS } from '../domain/creation'
 import { getClass } from '../domain/data/classes'
-import type { NumericField } from '../domain/numericFields'
+import type { VitalField } from '../domain/numericFields'
 import type { Character } from '../domain/types'
 import { AttributeBadge } from './AttributeBadge'
 import { ClassTraitList } from './ClassTraitList'
@@ -11,46 +11,41 @@ import { EquipmentDetails } from './EquipmentDetails'
 import { SectionCard } from './SectionCard'
 import { SkillPillList } from './SkillPillList'
 import { SplitPill } from './SplitPill'
-import { TextEntry } from './TextEntry'
 import { SAVE_LABELS, STAT_LABELS } from './labels'
 
-interface IdentityFieldProps {
-  label: string
-  value: string
-  onCommit: (value: string) => void
-}
-
-/** Editable text beneath its visible label. */
-function IdentityField({ label, value, onCommit }: IdentityFieldProps) {
+/** Large read-only text beneath its label. */
+function IdentityField({ label, value }: { label: string; value: string }) {
   return (
-    <Stack spacing={1.5}>
-      {/* Hidden from assistive tech because the input already carries the same name. */}
-      <Typography aria-hidden sx={{ fontWeight: 'fontWeightBold' }}>
+    <Stack component="dl" spacing={1.5} sx={{ m: 0 }}>
+      <Typography component="dt" sx={{ fontWeight: 'fontWeightBold' }}>
         {label}
       </Typography>
-      <TextEntry label={label} value={value} onCommit={onCommit} />
+      <Typography
+        component="dd"
+        sx={{ m: 0, fontSize: 24, fontWeight: 'fontWeightBold', lineHeight: '32px', overflowWrap: 'anywhere' }}
+      >
+        {value}
+      </Typography>
     </Stack>
   )
 }
 
 interface CharacterSheetProps {
   character: Character
-  onEditName: (name: string) => void
-  onEditPronouns: (pronouns: string) => void
-  onEditNumber: (field: NumericField, value: number) => void
+  onEditVital: (field: VitalField, value: number) => void
 }
 
-/** The sheet a player uses at the table: one card per section, editable in place. */
-export function CharacterSheet({ character, onEditName, onEditPronouns, onEditNumber }: CharacterSheetProps) {
+/** The sheet a player uses at the table: one card per section. Only Vitals are editable in place. */
+export function CharacterSheet({ character, onEditVital }: CharacterSheetProps) {
   const cls = character.classId ? getClass(character.classId) : null
 
   return (
     <Stack spacing={2}>
       <SectionCard>
-        <IdentityField label="Character Name" value={character.name} onCommit={onEditName} />
+        <IdentityField label="Character Name" value={character.name} />
         {/* Sets the two fields further apart than a label is from its value. */}
         <Box sx={{ pt: 1.5 }}>
-          <IdentityField label="Pronouns" value={character.pronouns} onCommit={onEditPronouns} />
+          <IdentityField label="Pronouns" value={character.pronouns} />
         </Box>
       </SectionCard>
 
@@ -58,24 +53,19 @@ export function CharacterSheet({ character, onEditName, onEditPronouns, onEditNu
         <SplitPill
           label="Health"
           pool={character.health}
-          onCommit={(part, value) => onEditNumber(part === 'max' ? 'maxHealth' : 'currentHealth', value)}
+          onCommit={(part, value) => onEditVital(part === 'max' ? 'maxHealth' : 'currentHealth', value)}
         />
         <SplitPill
           label="Hope"
           pool={character.hope}
-          onCommit={(part, value) => onEditNumber(part === 'max' ? 'maxHope' : 'currentHope', value)}
+          onCommit={(part, value) => onEditVital(part === 'max' ? 'maxHope' : 'currentHope', value)}
         />
       </SectionCard>
 
       <SectionCard title="Stats">
         <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
           {STAT_KEYS.map((key) => (
-            <AttributeBadge
-              key={key}
-              label={STAT_LABELS[key]}
-              value={character.stats[key]}
-              onCommit={(value) => onEditNumber(key, value)}
-            />
+            <AttributeBadge key={key} label={STAT_LABELS[key]} value={character.stats[key]} />
           ))}
         </Stack>
       </SectionCard>
@@ -83,12 +73,7 @@ export function CharacterSheet({ character, onEditName, onEditPronouns, onEditNu
       <SectionCard title="Saves">
         <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
           {SAVE_KEYS.map((key) => (
-            <AttributeBadge
-              key={key}
-              label={SAVE_LABELS[key]}
-              value={character.saves[key]}
-              onCommit={(value) => onEditNumber(key, value)}
-            />
+            <AttributeBadge key={key} label={SAVE_LABELS[key]} value={character.saves[key]} />
           ))}
         </Stack>
       </SectionCard>

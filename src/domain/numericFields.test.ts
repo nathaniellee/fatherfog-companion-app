@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { applyClass, createCharacter } from './creation'
-import { type NumericField, getNumericField, parseIntegerEntry, setNumericField } from './numericFields'
+import { type VitalField, getNumericField, parseIntegerEntry, setNumericField } from './numericFields'
 import { constantRng } from './testing/rng'
 import type { Character } from './types'
 
-const FIELDS: readonly NumericField[] = [
-  'strength', 'intellect', 'will',
-  'body', 'mind', 'spirit',
-  'currentHealth', 'maxHealth', 'currentHope', 'maxHope',
-]
+const FIELDS: readonly VitalField[] = ['currentHealth', 'maxHealth', 'currentHope', 'maxHope']
 
 const character = (overrides: Partial<Character> = {}): Character => ({
   ...applyClass(createCharacter({ id: 'c1' }, constantRng(0.45)), 'worker'),
@@ -40,11 +36,6 @@ describe('setNumericField', () => {
     }
   })
 
-  it.each(['intellect', 'will', 'body', 'mind', 'spirit'] as const)('leaves the vitals alone when %s changes', (field) => {
-    const { health, hope } = character()
-    expect(setNumericField(character(), field, 1)).toMatchObject({ health, hope })
-  })
-
   it('caps current values at their maximum', () => {
     expect(setNumericField(character(), 'currentHealth', 99).health).toEqual({ current: 40, max: 40 })
     expect(setNumericField(character(), 'currentHope', 999).hope).toEqual({ current: 100, max: 100 })
@@ -59,17 +50,6 @@ describe('setNumericField', () => {
 
   it('leaves Strength alone when maximum Health changes', () => {
     expect(setNumericField(character(), 'maxHealth', 20).stats.strength).toBe(40)
-  })
-
-  it('makes maximum Health follow Strength and caps current Health', () => {
-    expect(setNumericField(character(), 'strength', 20).health).toEqual({ current: 20, max: 20 })
-    expect(setNumericField(character(), 'strength', 55).health).toEqual({ current: 35, max: 55 })
-    expect(setNumericField(character(), 'strength', -1).health).toEqual({ current: 0, max: 0 })
-  })
-
-  it('keeps a separately edited maximum Health when Strength is unchanged', () => {
-    const before = character({ health: { current: 35, max: 50 } })
-    expect(setNumericField(before, 'strength', 40)).toBe(before)
   })
 })
 

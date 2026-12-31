@@ -81,7 +81,7 @@ describe('navigation', () => {
       renderAt('/dice')
       fireEvent.click(characterLink())
       expect(path()).toBe('/characters/id-Old')
-      expect(screen.getByDisplayValue('Old')).toBeTruthy()
+      expect(screen.getByText('Old')).toBeTruthy()
       expect(characterLink().getAttribute('aria-current')).toBe('page')
     })
 
@@ -177,9 +177,9 @@ describe('character detail', () => {
   it('shows the saved character with a way back', () => {
     store(['Wren', '2026-01-01'])
     renderAt('/characters/id-Wren')
-    expect(screen.getByDisplayValue('Wren')).toBeTruthy()
-    expect(screen.getByDisplayValue('SHE / HER')).toBeTruthy()
-    expect((screen.getByRole('textbox', { name: 'Strength' }) as HTMLInputElement).value).toBe('40')
+    expect(screen.getByText('Wren')).toBeTruthy()
+    expect(screen.getByText('SHE / HER')).toBeTruthy()
+    expect(screen.getByLabelText('Strength: 40')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Create' })).toBeNull()
 
     fireEvent.click(screen.getByRole('link', { name: 'Select Character' }))
