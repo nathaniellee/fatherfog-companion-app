@@ -12,7 +12,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import type { RollModifier } from '../domain/types'
 import { AttributeBadge } from './AttributeBadge'
-import { formatSigned } from './labels'
+import { SkillPill, SkillPillRow } from './SkillPill'
 
 /** A value the roll can target (a Stat, a Save, current Hope…). */
 export interface RollTargetOption {
@@ -60,7 +60,12 @@ export function RollDialog({ open, title, onClose, ...rest }: RollDialogProps) {
       maxWidth="xs"
       fullWidth
       aria-labelledby="roll-dialog-title"
-      slotProps={{ paper: { sx: { m: 2, border: 1, borderColor: 'divider', backgroundImage: 'none' } } }}
+      slotProps={{
+        paper: {
+          // MUI's full width assumes 32px margins; this matches `m: 2`, so four badges fit a row on most phones.
+          sx: { m: 2, width: 'calc(100% - 32px)', border: 1, borderColor: 'divider', backgroundImage: 'none' },
+        },
+      }}
     >
       <DialogTitle id="roll-dialog-title" sx={{ fontWeight: 700 }}>
         {title}
@@ -72,6 +77,17 @@ export function RollDialog({ open, title, onClose, ...rest }: RollDialogProps) {
 }
 
 const SECTION_LABEL_SX = { lineHeight: 1.2, fontWeight: 700, color: 'text.secondary' } as const
+
+/** Four badges share one tight row, or on the narrowest phones the last wraps, centered, below the rest. */
+const FOUR_TARGETS_SX = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  justifyContent: 'space-evenly',
+  gap: 0.5,
+  width: '100%',
+  maxWidth: 320,
+  alignSelf: 'center',
+} as const
 
 function RollDialogBody({
   targets,
@@ -101,12 +117,11 @@ function RollDialogBody({
               <Box
                 role="radiogroup"
                 aria-labelledby="roll-target-label"
-                sx={{
-                  display: 'grid',
-                  // Four badges don't fit across a phone, so they wrap to 2×2.
-                  gridTemplateColumns: `repeat(${targets.length > 3 ? 2 : targets.length}, 1fr)`,
-                  gap: 1,
-                }}
+                sx={
+                  targets.length > 3
+                    ? FOUR_TARGETS_SX
+                    : { display: 'grid', gridTemplateColumns: `repeat(${targets.length}, 1fr)`, gap: 1 }
+                }
               >
                 {targets.map((target) => {
                   const selected = target.id === targetId
@@ -137,25 +152,18 @@ function RollDialogBody({
                   No skills owned.
                 </Typography>
               ) : (
-                <ToggleButtonGroup
-                  orientation="vertical"
-                  exclusive
-                  fullWidth
-                  value={skillId}
-                  onChange={(_, next: string | null) => setSkillId(next)}
-                  aria-labelledby="roll-skill-label"
-                >
-                  {skills.map((skill) => (
-                    <ToggleButton
-                      key={skill.id}
-                      value={skill.id}
-                      sx={{ justifyContent: 'space-between', textTransform: 'none', letterSpacing: 0 }}
-                    >
-                      <span>{skill.label}</span>
-                      <span>{formatSigned(skill.bonus)}</span>
-                    </ToggleButton>
+                <SkillPillRow aria-labelledby="roll-skill-label">
+                  {skills.map(({ id, label, bonus }) => (
+                    <li key={id}>
+                      <SkillPill
+                        label={label}
+                        bonus={bonus}
+                        selected={id === skillId}
+                        onClick={() => setSkillId(id === skillId ? null : id)}
+                      />
+                    </li>
                   ))}
-                </ToggleButtonGroup>
+                </SkillPillRow>
               )}
             </Stack>
           )}

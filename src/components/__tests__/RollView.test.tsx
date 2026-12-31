@@ -88,6 +88,20 @@ describe('RollDialog', () => {
     expect(onRoll).toHaveBeenCalledWith({ targetId: 'strength', skillId: null, modifier: 'none' })
   })
 
+  it.each([
+    ['Enter', 'keyDown'],
+    ['Space', 'keyUp'],
+  ] as const)('toggles a skill with %s', (key, event) => {
+    renderDialog()
+    const chip = screen.getByRole('button', { name: 'Athletics +10' })
+    chip.focus()
+    const press = () => fireEvent[event](chip, { key: key === 'Space' ? ' ' : key })
+    press()
+    expect(chip.getAttribute('aria-pressed')).toBe('true')
+    press()
+    expect(chip.getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('hides skills when none are configured, and Back closes without rolling', () => {
     const { onRoll, onClose } = renderDialog({ skills: undefined })
     expect(screen.queryByText(/Skill/)).toBeNull()
@@ -113,7 +127,7 @@ describe('RollDialog', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Will 30' }))
     fireEvent.click(screen.getByRole('button', { name: /Athletics/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Disadvantage' }))
-    expect(selections()).toEqual(['Will 30', 'Athletics+10', 'Disadvantage'])
+    expect(selections()).toEqual(['Will 30', 'Athletics +10', 'Disadvantage'])
   }
 
   it('resets every selection when reopened, even before the close transition ends', () => {
@@ -128,7 +142,7 @@ describe('RollDialog', () => {
     const { rerender } = render(dialogElement(true))
     selectNonDefaults()
     rerender(dialogElement(true))
-    expect(selections()).toEqual(['Will 30', 'Athletics+10', 'Disadvantage'])
+    expect(selections()).toEqual(['Will 30', 'Athletics +10', 'Disadvantage'])
   })
 })
 
@@ -293,7 +307,7 @@ describe('RollView Save roll', () => {
     fireEvent.click(screen.getByRole('radio', { name: target }))
     fireEvent.click(screen.getByRole('button', { name: /Athletics/ }))
     fireEvent.click(screen.getByRole('button', { name: modifier }))
-    expect(selections()).toEqual([target, 'Athletics+10', modifier])
+    expect(selections()).toEqual([target, 'Athletics +10', modifier])
     fireEvent.click(screen.getByRole('button', { name: closeWith }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
@@ -309,7 +323,7 @@ describe('RollView Save roll', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Advantage' }))
 
     rerender(<RollView rng={indicesRng([58, 12])} />)
-    expect(selections()).toEqual(['Hope 60', 'Athletics+10', 'Advantage'])
+    expect(selections()).toEqual(['Hope 60', 'Athletics +10', 'Advantage'])
     const results = await rollAndGetResults()
     expect(results.getByText('Hope Save +10 Athletics · target 70')).toBeTruthy()
     expect(results.getByText('Advantage: rolled 58 and 12')).toBeTruthy()
@@ -361,7 +375,7 @@ describe('RollView Death roll', () => {
     expect(dialog.getByLabelText('Body: 30')).toBeTruthy()
     expect(dialog.queryAllByRole('radio')).toEqual([])
     expect(dialog.getAllByRole('button').map((el) => el.textContent)).toEqual([
-      'Athletics+10',
+      'Athletics +10',
       'Advantage',
       'Disadvantage',
       'Back',
@@ -424,6 +438,39 @@ describe('RollView Death roll', () => {
     localStorage.clear()
     renderRollView(<RollView />)
     expect(screen.getByRole('button', { name: 'Death' }).hasAttribute('disabled')).toBe(true)
+  })
+})
+
+describe('RollView skill chips', () => {
+  beforeEach(() => {
+    const character = {
+      ...applyClass(createCharacter({ id: 'c1', name: 'Wren' }, constantRng(0.45)), 'worker'),
+      skills: [
+        { skillId: 'Athletics' as const, source: 'purchase' as const },
+        { skillId: 'Sneaking' as const, source: 'purchase' as const },
+        { skillId: 'Cooking' as const, source: 'purchase' as const },
+        { skillId: 'Weapon Specialty' as const, customLabel: 'Handaxe', source: 'purchase' as const },
+      ],
+    }
+    localStorage.setItem(CHARACTERS_KEY, JSON.stringify([createSavedCharacter(character, 'c1', new Date())]))
+  })
+  afterEach(() => localStorage.clear())
+
+  it.each(['Stat', 'Save', 'Death'])('selects skills in the %s dialog without opening their details', (control) => {
+    renderRollView(<RollView />)
+    fireEvent.click(screen.getByRole('button', { name: control }))
+    const list = within(screen.getByRole('list', { name: 'Skill (optional)' }))
+    expect(list.getAllByRole('button').map((el) => el.textContent)).toEqual([
+      'Athletics +10',
+      'Sneaking +15',
+      'Cooking +20',
+      'Handaxe Specialty +15',
+    ])
+    fireEvent.click(list.getByRole('button', { name: 'Athletics +10' }))
+    fireEvent.click(list.getByRole('button', { name: 'Cooking +20' }))
+    expect(list.getAllByRole('button', { pressed: true }).map((el) => el.textContent)).toEqual(['Cooking +20'])
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(screen.queryByText('Master Skill')).toBeNull()
   })
 })
 
