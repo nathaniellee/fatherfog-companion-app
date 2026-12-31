@@ -253,12 +253,12 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - **Advantage [+]:** roll `2d100`, take the lowest. **Disadvantage [-]:** roll `2d100`, take the highest.
 - **Stat Dialog:**
   - Read-only Stats (`Strength` / `Intellect` / `Will`) rendered in the existing circular badge motif; single-select, exactly one Stat required, `Strength` selected by default.
-  - Optional single-select **Owned Skill**, showing its bonus (`+10` / `+15` / `+20`) added to the target number.
+  - Optional single-select **Owned Skill**, reusing the compact skill pill/chip component from the Character Detail View (§7) displaying each skill's name and bonus (`+10` / `+15` / `+20`). Selecting a chip adds its bonus to the target number (does not open the Skill Detail Dialog).
   - Optional, mutually exclusive **Advantage** / **Disadvantage**, labeled without the rulebook's `[+]` / `[-]` notation (neither selected by default).
   - Footer controls: `Roll` and `Back`.
 - **Save Dialog:**
-  - Mirrors the Stat dialog, replacing Stats with read-only Saves (`Body` / `Mind` / `Spirit`) plus **current Hope** (for Hope Saves) as a **single-select** group of circular badges (`Body` selected by default).
-  - Skills and Advantage/Disadvantage remain available for all Saves (including Hope Saves) for now, pending a clearer ruling from Alan.
+  - Mirrors the Stat dialog, replacing Stats with read-only Saves (`Body` / `Mind` / `Spirit`) plus **current Hope** (for Hope Saves) as a **single-select** group of circular badges (`Body` selected by default). Tighten horizontal whitespace so all four badges fit on a single row where viewport width allows; on narrow mobile viewports where four badges cannot fit comfortably, display `Body`, `Mind`, and `Spirit` on the first row with `Hope` centered on its own row beneath them.
+  - Optional single-select **Owned Skill**, reusing the compact skill pill/chip component from the Character Detail View (§7) displaying each skill's name and bonus (`+10` / `+15` / `+20`). Selecting a chip adds its bonus to the target number (does not open the Skill Detail Dialog). Skills and Advantage/Disadvantage remain available for all Saves (including Hope Saves) for now, pending a clearer ruling from Alan.
   - **On Failed Hope Save:**
     - Do **not** show the standard failed-roll Hope-loss subtext (`Lose 1 Hope, or <ones digit> Bit of Hope`).
     - Display a note that the character regains Hope up to the rolled number (capped at `maxHope`), using the format: `Gain <roll> Hope up to your Maximum Hope.` (e.g., `Gain 72 Hope up to your Maximum Hope.`).
@@ -266,7 +266,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
     - Despair Table entries are display-only: do **not** render the result description, automatically mutate Hope/Maximum Hope, or auto-roll any secondary dice mentioned in `docs/rulebook-despair.md`.
 - **Death Dialog:**
   - A bespoke control that is mechanically a **Body Save** (target number = `character.saves.body` + optional skill bonus).
-  - Mirrors the Save dialog's optional single-select **Owned Skill** (`+10` / `+15` / `+20`) and mutually exclusive **Advantage** / **Disadvantage** controls (pending any future clarification from Alan).
+  - Mirrors the Save dialog's optional single-select **Owned Skill**, reusing the compact skill pill/chip component from the Character Detail View (§7) displaying each skill's name and bonus (`+10` / `+15` / `+20`). Selecting a chip adds its bonus to the target number (does not open the Skill Detail Dialog). Also mirrors the mutually exclusive **Advantage** / **Disadvantage** controls (pending any future clarification from Alan).
   - **On Failure:** Surface a **Dead** result. Do not force any change to the character (no locking, wiping, or editing the sheet).
   - **On Success:**
     - Display a note that the character gains Health up to the rolled number (capped at `maxHealth`), without automatically mutating the character sheet.
