@@ -329,6 +329,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 - **In-Place Editing (Phase 1 — Numeric Fields):**
   - Users can edit the following numeric values directly on the saved character:
     - **Vitals:** `currentHealth`, `maxHealth`, `currentHope`, `maxHope`
+      - Rendered as touch-friendly pill fields (`Health`: `currentHealth / maxHealth`, `Hope`: `currentHope / maxHope`) fitting side-by-side on a single horizontal row, including on narrow mobile viewports.
   - **Persistence:** Valid edits persist immediately to `localStorage` (`fatherfog_characters_v1`) and update the record's `updatedAt` ISO timestamp (re-sorting the Characters listing view accordingly).
   - **Bounds & Validation:**
     - Values must be integers; reject or ignore non-integer / empty submissions without corrupting saved state.
@@ -342,10 +343,10 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 - **Identity Layout (Phase 2 — Name & Pronouns):**
   - Omit the `Character Details` page heading and helper subtitle so the view opens directly with the character sheet content.
   - Remove the `Name & Pronouns` section heading.
-  - Render **`Character Name`** and **`Pronouns`** as separate field labels within the untitled first card, with each read-only value directly beneath its label (full width, large touch-friendly text).
+  - Render Character Name and Pronouns as separate field labels within the untitled first card, with each read-only value directly beneath its label (full width, compact value text sized proportionally to the card).
 - **Skills Display & Detail Dialog (Phase 3 — Character Detail View Only):**
   - Replace the comma-delimited plain-text skills list with interactive **skill pills**, one per owned skill (including skills granted by Coin Stories or Legacy Artifacts, and custom-named skills such as `"Handaxe Specialty"`).
-  - Each pill displays the skill's display name and its rank **target modifier** (e.g., `Athletics +10`, `Sneaking +15`, `Cooking +20`), using the existing rank bonuses (`common`: `+10`, `expert`: `+15`, `master`: `+20`).
+  - Each pill uses compact height and vertical padding and displays the skill's display name and its rank target modifier (e.g., Athletics +10, Sneaking +15, Cooking +20), using the existing rank bonuses (common: +10, expert: +15, master: +20).
   - Activating a pill (click, tap, or keyboard `Enter`/`Space`) opens a **Skill Detail Dialog** containing:
     - **Skill Name**
     - **Skill Rank** (e.g., `Common Skill`, `Expert Skill`, `Master Skill`)

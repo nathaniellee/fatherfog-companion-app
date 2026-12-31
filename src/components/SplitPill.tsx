@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { Pool } from '../domain/types'
-import { MIN_TOUCH_TARGET_PX, INLINE_ENTRY_SURFACE_SX } from '../theme'
+import { INLINE_ENTRY_SURFACE_SX, MIN_TOUCH_TARGET_PX, VALUE_FONT_PX } from '../theme'
 import { NumberEntry } from './NumberEntry'
 
 interface SplitPillProps {
@@ -12,68 +12,65 @@ interface SplitPillProps {
   onCommit?: (part: keyof Pool, value: number) => void
 }
 
-const HALF = {
-  flex: 1,
-  minWidth: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  py: 1,
-} as const
+const PARTS = [
+  { part: 'current', partLabel: 'Current', bgcolor: 'background.default' },
+  { part: 'max', partLabel: 'Maximum', bgcolor: 'background.paper' },
+] as const
 
-const VALUE_FONT_PX = 28
-const VALUE_LINE_HEIGHT = 1.1
-/** Pulls the full-size touch target into the padding, so the pill keeps its read-only height. */
-const ENTRY_MARGIN_PX = (VALUE_FONT_PX * VALUE_LINE_HEIGHT - MIN_TOUCH_TARGET_PX) / 2
-
-/** `Current | Maximum` split readout. */
+/** `Current | Maximum` split readout, slim enough for two to share a row on a phone. */
 export function SplitPill({ label, pool, onCommit }: SplitPillProps) {
-  const surface = onCommit && INLINE_ENTRY_SURFACE_SX
-  const renderValue = (part: keyof Pool, partLabel: string) =>
-    onCommit ? (
-      <NumberEntry
-        label={`${partLabel} ${label}`}
-        value={pool[part]}
-        onCommit={(value) => onCommit(part, value)}
-        sx={{ fontSize: VALUE_FONT_PX, my: `${ENTRY_MARGIN_PX}px` }}
-      />
-    ) : (
-      <Typography sx={{ fontSize: VALUE_FONT_PX, fontWeight: 700, lineHeight: VALUE_LINE_HEIGHT }}>
-        {pool[part]}
-      </Typography>
-    )
-
   return (
-    <Stack spacing={1}>
-      <Typography variant="overline" sx={{ fontWeight: 700, lineHeight: 1.2, color: 'text.secondary' }}>
+    <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>
+      <Typography
+        variant="overline"
+        sx={{ fontWeight: 700, lineHeight: 1.2, color: 'text.secondary', textAlign: 'center' }}
+      >
         {label}
       </Typography>
       <Box
         role="group"
         aria-label={`${label}: ${pool.current} of ${pool.max}`}
-        sx={{
-          display: 'flex',
-          borderRadius: 999,
-          border: 2,
-          borderColor: 'primary.main',
-          overflow: 'hidden',
-          bgcolor: 'background.default',
-        }}
+        sx={{ display: 'flex', borderRadius: 999, border: 2, borderColor: 'primary.main', overflow: 'hidden' }}
       >
-        <Box sx={{ ...HALF, ...surface }}>
-          {renderValue('current', 'Current')}
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Current
+        {PARTS.map(({ part, partLabel, bgcolor }) => (
+          <Box
+            key={part}
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              minHeight: MIN_TOUCH_TARGET_PX,
+              display: 'flex',
+              flexDirection: 'column', // Lets the input fill the full tap height.
+              alignItems: 'center',
+              justifyContent: 'center',
+              bgcolor,
+              ...(part === 'max' && { borderLeft: 2, borderColor: 'primary.main' }),
+              ...(onCommit && INLINE_ENTRY_SURFACE_SX),
+            }}
+          >
+            {onCommit ? (
+              <NumberEntry
+                label={`${partLabel} ${label}`}
+                value={pool[part]}
+                onCommit={(value) => onCommit(part, value)}
+                sx={{ fontSize: VALUE_FONT_PX }}
+              />
+            ) : (
+              <Typography sx={{ fontSize: VALUE_FONT_PX, fontWeight: 700 }}>{pool[part]}</Typography>
+            )}
+          </Box>
+        ))}
+      </Box>
+      <Box sx={{ display: 'flex' }}>
+        {PARTS.map(({ part, partLabel }) => (
+          <Typography
+            key={part}
+            variant="caption"
+            sx={{ flex: 1, color: 'text.secondary', textAlign: 'center', fontSize: 11, lineHeight: 1.2 }}
+          >
+            {partLabel}
           </Typography>
-        </Box>
-        <Box sx={{ width: 2, bgcolor: 'primary.main' }} aria-hidden />
-        <Box sx={{ ...HALF, bgcolor: 'background.paper', ...surface }}>
-          {renderValue('max', 'Maximum')}
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Maximum
-          </Typography>
-        </Box>
+        ))}
       </Box>
     </Stack>
   )

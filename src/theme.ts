@@ -9,6 +9,9 @@ export const APP_MAX_WIDTH_PX = 430
 /** Wider column for the step tracker on `sm+` so labels never wrap or cramp. */
 export const TRACKER_MAX_WIDTH_PX = 680
 
+/** Number size shared by the Stat/Save badges and the Health/Hope pills. */
+export const VALUE_FONT_PX = 28
+
 /** Highlight for the pill half or row around an `InlineEntry`. Hover is skipped on touch, where it sticks. */
 export const INLINE_ENTRY_SURFACE_SX = {
   transition: 'background-color 150ms',

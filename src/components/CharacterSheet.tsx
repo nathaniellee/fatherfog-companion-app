@@ -1,4 +1,3 @@
-import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { SAVE_KEYS, STAT_KEYS } from '../domain/creation'
@@ -13,17 +12,14 @@ import { SkillPillList } from './SkillPillList'
 import { SplitPill } from './SplitPill'
 import { SAVE_LABELS, STAT_LABELS } from './labels'
 
-/** Large read-only text beneath its label. */
+/** Read-only text beneath its label. */
 function IdentityField({ label, value }: { label: string; value: string }) {
   return (
-    <Stack component="dl" spacing={1.5} sx={{ m: 0 }}>
+    <Stack component="dl" spacing={0.25} sx={{ m: 0 }}>
       <Typography component="dt" sx={{ fontWeight: 'fontWeightBold' }}>
         {label}
       </Typography>
-      <Typography
-        component="dd"
-        sx={{ m: 0, fontSize: 24, fontWeight: 'fontWeightBold', lineHeight: '32px', overflowWrap: 'anywhere' }}
-      >
+      <Typography component="dd" sx={{ m: 0, overflowWrap: 'anywhere' }}>
         {value}
       </Typography>
     </Stack>
@@ -43,23 +39,22 @@ export function CharacterSheet({ character, onEditVital }: CharacterSheetProps) 
     <Stack spacing={2}>
       <SectionCard>
         <IdentityField label="Character Name" value={character.name} />
-        {/* Sets the two fields further apart than a label is from its value. */}
-        <Box sx={{ pt: 1.5 }}>
-          <IdentityField label="Pronouns" value={character.pronouns} />
-        </Box>
+        <IdentityField label="Pronouns" value={character.pronouns} />
       </SectionCard>
 
       <SectionCard title="Vitals">
-        <SplitPill
-          label="Health"
-          pool={character.health}
-          onCommit={(part, value) => onEditVital(part === 'max' ? 'maxHealth' : 'currentHealth', value)}
-        />
-        <SplitPill
-          label="Hope"
-          pool={character.hope}
-          onCommit={(part, value) => onEditVital(part === 'max' ? 'maxHope' : 'currentHope', value)}
-        />
+        <Stack direction="row" spacing={1.5}>
+          <SplitPill
+            label="Health"
+            pool={character.health}
+            onCommit={(part, value) => onEditVital(part === 'max' ? 'maxHealth' : 'currentHealth', value)}
+          />
+          <SplitPill
+            label="Hope"
+            pool={character.hope}
+            onCommit={(part, value) => onEditVital(part === 'max' ? 'maxHope' : 'currentHope', value)}
+          />
+        </Stack>
       </SectionCard>
 
       <SectionCard title="Stats">

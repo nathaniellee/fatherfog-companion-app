@@ -72,8 +72,10 @@ export function VitalsStep({ health, hope, onConfirm, onBack }: VitalsStepProps)
           </Box>
         </Collapse>
 
-        <SplitPill label="Health" pool={health} />
-        <SplitPill label="Hope" pool={hope} />
+        <Stack direction="row" spacing={1.5}>
+          <SplitPill label="Health" pool={health} />
+          <SplitPill label="Hope" pool={hope} />
+        </Stack>
 
         <Stack direction="row" spacing={1.5} sx={{ pt: 1, borderTop: 1, borderColor: 'divider' }}>
           <Button size="large" onClick={onBack} sx={{ flexShrink: 0 }}>
