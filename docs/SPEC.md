@@ -355,10 +355,15 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - The dialog is **read-only**: do **not** include a remove/delete skill action.
   - The creation workflow's **Summary & Review** screen (Step 8, §0) remains unchanged: plain-text, comma-delimited skill names with no modifiers, pills, tooltips, or dialog interactions.
 - **Equipment Display & Detail Dialog (Character Detail View Only):**
-  - Equipment entries (e.g., `Cloak`, `Brooch`, `Trinket`) are presented as interactive items that, when activated (click, tap, or keyboard `Enter`/`Space`), open a read-only **Equipment Detail Dialog**.
+  - Equipment entries (e.g., `Cloak`, `Brooch`, `Trinket`) are presented as interactive items that, when activated (click, tap, or keyboard `Enter`/`Space`), open an **Equipment Detail Dialog**.
   - **Dialog Structure:**
     - **Title:** The entry's category label (e.g., `Cloak`, `Brooch`, `Trinket`).
     - **Content:** Displays the entry's value (e.g., `Red`, `Dice (Snake Eyes)`, `Desiccated Figure`), designed to accommodate additional details for other equipment types as needed.
     - **Footer:** Includes a **Back** control that dismisses the dialog.
+  - **Selecting & Updating Flavor Values (`Cloak`, `Brooch`, `Trinket`):**
+    - Inside the detail dialog, the current value is itself an interactive control.
+    - Activating it presents the full list of possible values for that category (from §4).
+    - Selecting a value immediately replaces the character's current selection, persists the change to `localStorage` (`fatherfog_characters_v1`), and updates the record's `updatedAt` timestamp.
+    - Note: This applies to editing on the Character Detail View only; character creation still follows the **Roll-Once Rule** (§4) for Brooches and Trinkets.
   - The creation workflow's **Summary & Review** screen (Step 8, §0) remains unchanged: rucksack and flavor/coin fields remain plain read-only summary text.
-- **Read-Only Remainder:** Character Name, Pronouns, Stats, Saves, Class, Skills (viewable via pill dialog; no adding or removing yet), and Equipment (flavor chips viewable via detail dialog; no editing yet) remain read-only until later phases.
+- **Read-Only Remainder:** Character Name, Pronouns, Stats, Saves, Class, and Skills (viewable via pill dialog; no adding or removing yet) remain read-only until later phases.
