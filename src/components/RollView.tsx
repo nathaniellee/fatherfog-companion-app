@@ -213,6 +213,7 @@ function RollResultDisplay({ result }: { result: RollResult | DeathRollResult })
   const success = isSuccessOutcome(result.outcome)
   const { kind, modifier } = result.request
   const isHopeSave = kind === 'hope'
+  const losesHopeOnFailure = !isHopeSave && kind !== 'death'
 
   return (
     <Stack spacing={0.5} sx={{ alignItems: 'center' }}>
@@ -240,7 +241,7 @@ function RollResultDisplay({ result }: { result: RollResult | DeathRollResult })
       )}
       {'dead' in result && <DeathOutcomeDisplay outcome={result} />}
       {!success && isHopeSave && <FailedHopeSaveDisplay roll={result.roll} />}
-      {!success && !isHopeSave && (
+      {!success && losesHopeOnFailure && (
         <Typography variant="body2" sx={{ pt: 1 }}>
           Lose {STANDARD_HOPE_LOSS} Hope, or {bitOfHopeLoss(result.roll)} Bit of Hope.
         </Typography>
