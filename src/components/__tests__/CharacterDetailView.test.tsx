@@ -5,11 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import { applyClass, createCharacter } from '../../domain/creation'
 import { getClass } from '../../domain/data/classes'
+import { getBrooch, getTrinket } from '../../domain/data/flavor'
 import { getSkill } from '../../domain/data/skills'
 import { type VitalField, getNumericField } from '../../domain/numericFields'
 import { createSavedCharacter } from '../../domain/roster'
 import { constantRng } from '../../domain/testing/rng'
-import type { OwnedSkill } from '../../domain/types'
+import type { Character, OwnedSkill } from '../../domain/types'
 import { CHARACTERS_KEY, findCharacter } from '../../storage/characterStorage'
 
 const CREATED = '2026-01-01T00:00:00.000Z'
@@ -279,6 +280,70 @@ describe('CharacterDetailView skills', () => {
     const before = wren()
     press('Sneaking +15')
     close()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(wren()).toEqual(before)
+  })
+})
+
+describe('CharacterDetailView equipment', () => {
+  const LABELS = ['Cloak', 'Brooch', 'Trinket'] as const
+  const FLAVOR = { cloakColor: 'Red', broochIndex: 78, trinketIndex: 91 } as const
+
+  const openWithFlavor = (flavor: Partial<Character> = FLAVOR) => {
+    const record = saved('Wren')
+    localStorage.setItem(
+      CHARACTERS_KEY,
+      JSON.stringify([{ ...record, character: { ...record.character, ...flavor } }]),
+    )
+    open()
+  }
+  const section = () => within(screen.getByRole('region', { name: 'Equipment' }))
+  const chip = (name: string) => section().getByRole('button', { name })
+
+  it.each([
+    ['set', FLAVOR],
+    ['unset', { cloakColor: null, broochIndex: null, trinketIndex: null }],
+  ])('always shows a chip per flavor item (%s)', (_, flavor) => {
+    openWithFlavor(flavor)
+    expect(section().getAllByRole('button').map((button) => button.textContent)).toEqual(LABELS)
+  })
+
+  it.each([
+    ['Cloak', 'Red'],
+    ['Brooch', getBrooch(FLAVOR.broochIndex).title],
+    ['Trinket', getTrinket(FLAVOR.trinketIndex).title],
+  ])('opens read-only details for %s', (label, value) => {
+    openWithFlavor()
+    fireEvent.click(chip(label))
+
+    const dialog = within(screen.getByRole('dialog', { name: label }))
+    expect(dialog.getByRole('heading', { name: label })).toBeTruthy()
+    expect(dialog.getByText(value)).toBeTruthy()
+    // Back is the only control, so there is no way to edit, re-roll or delete the item.
+    expect(dialog.getAllByRole('button').map((button) => button.textContent)).toEqual(['Back'])
+  })
+
+  it.each(LABELS)('shows a placeholder in the details when %s is unset', (label) => {
+    openWithFlavor({ cloakColor: null, broochIndex: null, trinketIndex: null })
+    fireEvent.click(chip(label))
+    expect(within(screen.getByRole('dialog', { name: label })).getByText('--')).toBeTruthy()
+  })
+
+  it.each([
+    ['Enter', 'keyDown', 'Enter'],
+    ['Space', 'keyUp', ' '],
+  ] as const)('opens the details with %s', (_, event, key) => {
+    openWithFlavor()
+    act(() => chip('Brooch').focus())
+    fireEvent[event](chip('Brooch'), { key })
+    expect(screen.getByRole('dialog', { name: 'Brooch' })).toBeTruthy()
+  })
+
+  it('closes the details with Back, leaving the character unchanged', async () => {
+    openWithFlavor()
+    const before = wren()
+    fireEvent.click(chip('Trinket'))
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(wren()).toEqual(before)
   })

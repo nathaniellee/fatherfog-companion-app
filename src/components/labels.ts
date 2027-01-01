@@ -1,4 +1,5 @@
-import type { OwnedSkill, SaveKey, SkillRank, StatKey } from '../domain/types'
+import { getBrooch, getTrinket } from '../domain/data/flavor'
+import type { Character, OwnedSkill, SaveKey, SkillRank, StatKey } from '../domain/types'
 
 export const STAT_LABELS: Readonly<Record<StatKey, string>> = {
   strength: 'Strength',
@@ -29,4 +30,19 @@ export function formatSigned(value: number): string {
  */
 export function ownedSkillLabel({ skillId, customLabel }: OwnedSkill): string {
   return customLabel ? `${customLabel} ${skillId.split(' ').at(-1)}` : skillId
+}
+
+export interface FlavorEntry {
+  label: string
+  /** `null` until chosen or rolled. */
+  value: string | null
+}
+
+/** A character's flavor equipment, in display order. */
+export function flavorEntries({ cloakColor, broochIndex, trinketIndex }: Character): FlavorEntry[] {
+  return [
+    { label: 'Cloak', value: cloakColor },
+    { label: 'Brooch', value: broochIndex === null ? null : getBrooch(broochIndex).title },
+    { label: 'Trinket', value: trinketIndex === null ? null : getTrinket(trinketIndex).title },
+  ]
 }

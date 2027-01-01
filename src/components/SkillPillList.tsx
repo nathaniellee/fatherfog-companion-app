@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { getSkill } from '../domain/data/skills'
 import type { OwnedSkill } from '../domain/types'
+import { PillRow } from './Pill'
 import { SkillDetailDialog } from './SkillDetailDialog'
-import { SkillPill, SkillPillRow } from './SkillPill'
+import { SkillPill } from './SkillPill'
 import { ownedSkillLabel } from './labels'
 
 const SkillDetailPill = ({ skill }: { skill: OwnedSkill }) => {
@@ -22,12 +23,12 @@ const SkillDetailPill = ({ skill }: { skill: OwnedSkill }) => {
 
 /** Wrapping row of owned skills with their target modifiers; each opens its details. */
 export const SkillPillList = ({ skills }: { skills: readonly OwnedSkill[] }) => (
-  <SkillPillRow>
+  <PillRow>
     {skills.map((skill, index) => (
       // The same skill can be owned twice, so the ID alone is not unique.
       <li key={`${skill.skillId}-${index}`}>
         <SkillDetailPill skill={skill} />
       </li>
     ))}
-  </SkillPillRow>
+  </PillRow>
 )

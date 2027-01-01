@@ -354,4 +354,11 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
     - **Back** control to dismiss the dialog.
   - The dialog is **read-only**: do **not** include a remove/delete skill action.
   - The creation workflow's **Summary & Review** screen (Step 8, §0) remains unchanged: plain-text, comma-delimited skill names with no modifiers, pills, tooltips, or dialog interactions.
-- **Read-Only Remainder:** Character Name, Pronouns, Stats, Saves, Class, Skills (viewable via pill dialog; no adding or removing yet), and Equipment remain read-only until later phases.
+- **Equipment Display & Detail Dialog (Character Detail View Only):**
+  - Equipment entries (e.g., `Cloak`, `Brooch`, `Trinket`) are presented as interactive items that, when activated (click, tap, or keyboard `Enter`/`Space`), open a read-only **Equipment Detail Dialog**.
+  - **Dialog Structure:**
+    - **Title:** The entry's category label (e.g., `Cloak`, `Brooch`, `Trinket`).
+    - **Content:** Displays the entry's value (e.g., `Red`, `Dice (Snake Eyes)`, `Desiccated Figure`), designed to accommodate additional details for other equipment types as needed.
+    - **Footer:** Includes a **Back** control that dismisses the dialog.
+  - The creation workflow's **Summary & Review** screen (Step 8, §0) remains unchanged: rucksack and flavor/coin fields remain plain read-only summary text.
+- **Read-Only Remainder:** Character Name, Pronouns, Stats, Saves, Class, Skills (viewable via pill dialog; no adding or removing yet), and Equipment (flavor chips viewable via detail dialog; no editing yet) remain read-only until later phases.
