@@ -14,7 +14,7 @@ Mobile-first React web application for building *Fatherfog 0e* TTRPG characters.
 - `src/App.tsx` — route table (React Router, declarative mode)
 - `src/theme.ts` — light MUI theme and layout/touch-target constants
 - `src/components/` — `AppShell.tsx` (navigation), one `*View.tsx` per route, `CreationWizard.tsx` (MUI `Stepper` plus all wizard state), one `*Step.tsx` per wizard step, `CharacterSheet.tsx` (the detail view's sheet, one `SectionCard.tsx` per section), `CharacterSummary.tsx` (the wizard's Summary step only), plus shared widgets (`InlineEntry.tsx` is the tap-to-edit base for `NumberEntry` and `TextEntry`), `labels.ts`, `useLongPress.ts`
-- `src/domain/` — pure rules: `types.ts`, `dice.ts`, `creation.ts` (rolls, drafts, character assembly), `skillTree.ts` (prerequisites, purchases), `roster.ts` (saved-character/draft shapes, validation of stored JSON, sorting), `numericFields.ts` (editing a saved character's Vitals)
+- `src/domain/` — pure rules: `types.ts`, `dice.ts`, `creation.ts` (rolls, drafts, character assembly), `skillTree.ts` (prerequisites, purchases), `roster.ts` (saved-character/draft shapes, validation of stored JSON, sorting), `numericFields.ts` (editing a saved character's Vitals), `flavorFields.ts` (changing a saved character's Cloak, Brooch and Trinket)
 - `src/storage/characterStorage.ts` — the only module that touches `localStorage`
 - `src/domain/data/` — static game data (`classes.ts`, `skills.ts`)
 - `src/domain/testing/rng.ts` — seeded RNG for deterministic tests
