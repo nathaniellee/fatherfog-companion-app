@@ -405,12 +405,12 @@ describe('RollView Death roll', () => {
     expect(results.getByText('Nose')).toBeTruthy()
   })
 
-  it('shows Dead and Hope loss on failure, without changing the saved character', async () => {
+  it('shows Dead and no Hope loss on failure, without changing the saved character', async () => {
     openDeathDialog([77])
     const results = await rollAndGetResults()
     expect(results.getByText('Critical Failure')).toBeTruthy()
     expect(results.getByText('Dead')).toBeTruthy()
-    expect(results.getByText(/Lose 1 Hope, or 7 Bit of Hope/)).toBeTruthy()
+    expect(results.queryByText(/Lose|Bit of Hope/)).toBeNull()
     expect(results.queryByText(/Gain Health/)).toBeNull()
     expect(results.queryByText('Death’s Price')).toBeNull()
     expect(localStorage.getItem(CHARACTERS_KEY)).toBe(before)
