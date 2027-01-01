@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import { applyClass, createCharacter } from '../../domain/creation'
 import { getClass } from '../../domain/data/classes'
-import { getBrooch, getTrinket } from '../../domain/data/flavor'
+import { BROOCHES, CLOAK_COLORS, TRINKETS, getBrooch, getTrinket } from '../../domain/data/flavor'
 import { getSkill } from '../../domain/data/skills'
 import { type VitalField, getNumericField } from '../../domain/numericFields'
 import { createSavedCharacter } from '../../domain/roster'
@@ -299,6 +299,13 @@ describe('CharacterDetailView equipment', () => {
   }
   const section = () => within(screen.getByRole('region', { name: 'Equipment' }))
   const chip = (name: string) => section().getByRole('button', { name })
+  const dialog = (name: string) => within(screen.getByRole('dialog', { name }))
+  const valueControl = (name: string) => dialog(name).getByRole('button', { name: new RegExp(`^Change ${name} `) })
+  const buttonsIn = (name: string) => dialog(name).getAllByRole('button').map((button) => button.textContent)
+  const openList = (name: string) => {
+    fireEvent.click(chip(name))
+    fireEvent.click(valueControl(name))
+  }
 
   it.each([
     ['set', FLAVOR],
@@ -312,21 +319,20 @@ describe('CharacterDetailView equipment', () => {
     ['Cloak', 'Red'],
     ['Brooch', getBrooch(FLAVOR.broochIndex).title],
     ['Trinket', getTrinket(FLAVOR.trinketIndex).title],
-  ])('opens read-only details for %s', (label, value) => {
+  ])('opens the details for %s', (label, value) => {
     openWithFlavor()
     fireEvent.click(chip(label))
 
     const dialog = within(screen.getByRole('dialog', { name: label }))
     expect(dialog.getByRole('heading', { name: label })).toBeTruthy()
-    expect(dialog.getByText(value)).toBeTruthy()
-    // Back is the only control, so there is no way to edit, re-roll or delete the item.
-    expect(dialog.getAllByRole('button').map((button) => button.textContent)).toEqual(['Back'])
+    // The value and Back are the only controls, so there is no way to re-roll or delete the item.
+    expect(dialog.getAllByRole('button').map((button) => button.textContent)).toEqual([value, 'Back'])
   })
 
   it.each(LABELS)('shows a placeholder in the details when %s is unset', (label) => {
     openWithFlavor({ cloakColor: null, broochIndex: null, trinketIndex: null })
     fireEvent.click(chip(label))
-    expect(within(screen.getByRole('dialog', { name: label })).getByText('--')).toBeTruthy()
+    expect(valueControl(label).textContent).toBe('--')
   })
 
   it.each([
@@ -346,5 +352,83 @@ describe('CharacterDetailView equipment', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(wren()).toEqual(before)
+  })
+
+  const UNSET = { cloakColor: null, broochIndex: null, trinketIndex: null }
+  const titles = (table: readonly { title: string }[]) => table.map(({ title }) => title)
+
+  it.each([
+    ['Cloak', CLOAK_COLORS, 'Red'],
+    ['Brooch', BROOCHES, getBrooch(FLAVOR.broochIndex).title],
+    ['Trinket', TRINKETS, getTrinket(FLAVOR.trinketIndex).title],
+  ])('lists every %s in place of the value, with the current one marked and focused', (label, table, current) => {
+    openWithFlavor()
+    openList(label)
+    expect(buttonsIn(label)).toEqual([...titles(table), 'Back'])
+
+    const marked = dialog(label)
+      .getAllByRole('button')
+      .filter((button) => button.getAttribute('aria-current') === 'true')
+    expect(marked.map((button) => button.textContent)).toEqual([current])
+    expect(document.activeElement).toBe(marked[0])
+    expect(wren().updatedAt).toBe(CREATED)
+  })
+
+  describe.each([
+    ['set', FLAVOR],
+    ['unset', UNSET],
+  ])('with the items %s', (_, flavor) => {
+    it.each([
+      ['Cloak', 'Blue', { cloakColor: 'Blue' }],
+      ['Brooch', getBrooch(4).title, { broochIndex: 4 }],
+      ['Trinket', getTrinket(99).title, { trinketIndex: 99 }],
+    ])('saves a newly selected %s and shows only the new value', (label, title, change) => {
+      openWithFlavor(flavor)
+      const before = wren()
+      openList(label)
+      fireEvent.click(dialog(label).getByRole('button', { name: title }))
+
+      expect(buttonsIn(label)).toEqual([title, 'Back'])
+      expect(document.activeElement).toBe(valueControl(label))
+      expect(wren().character).toEqual({ ...before.character, ...change })
+      expect(Date.parse(wren().updatedAt)).toBeGreaterThan(Date.parse(CREATED))
+
+      cleanup()
+      open()
+      fireEvent.click(chip(label))
+      expect(valueControl(label).textContent).toBe(title)
+    })
+  })
+
+  it('returns to the value without saving when the current option is selected again', () => {
+    openWithFlavor()
+    const before = wren()
+    openList('Cloak')
+    fireEvent.click(dialog('Cloak').getByRole('button', { name: 'Red' }))
+    expect(buttonsIn('Cloak')).toEqual(['Red', 'Back'])
+    expect(wren()).toEqual(before)
+  })
+
+  it('starts from the value again after Back closes the list', async () => {
+    openWithFlavor()
+    const before = wren()
+    openList('Cloak')
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(wren()).toEqual(before)
+
+    fireEvent.click(chip('Cloak'))
+    expect(buttonsIn('Cloak')).toEqual(['Red', 'Back'])
+  })
+
+  it('keeps showing the saved value when the selection cannot be stored', () => {
+    openWithFlavor()
+    openList('Cloak')
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    fireEvent.click(dialog('Cloak').getByRole('button', { name: 'Blue' }))
+    expect(buttonsIn('Cloak')).toEqual(['Red', 'Back'])
+    expect(screen.getByText(/could not be saved/)).toBeTruthy()
   })
 })

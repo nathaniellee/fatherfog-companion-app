@@ -1,4 +1,4 @@
-import { getBrooch, getTrinket } from '../domain/data/flavor'
+import { type FlavorField, getFlavorEntry } from '../domain/flavorFields'
 import type { Character, OwnedSkill, SaveKey, SkillRank, StatKey } from '../domain/types'
 
 export const STAT_LABELS: Readonly<Record<StatKey, string>> = {
@@ -32,17 +32,24 @@ export function ownedSkillLabel({ skillId, customLabel }: OwnedSkill): string {
   return customLabel ? `${customLabel} ${skillId.split(' ').at(-1)}` : skillId
 }
 
+const FLAVOR_LABELS: readonly (readonly [field: FlavorField, label: string])[] = [
+  ['cloak', 'Cloak'],
+  ['brooch', 'Brooch'],
+  ['trinket', 'Trinket'],
+]
+
 export interface FlavorEntry {
+  field: FlavorField
   label: string
   /** `null` until chosen or rolled. */
   value: string | null
 }
 
 /** A character's flavor equipment, in display order. */
-export function flavorEntries({ cloakColor, broochIndex, trinketIndex }: Character): FlavorEntry[] {
-  return [
-    { label: 'Cloak', value: cloakColor },
-    { label: 'Brooch', value: broochIndex === null ? null : getBrooch(broochIndex).title },
-    { label: 'Trinket', value: trinketIndex === null ? null : getTrinket(trinketIndex).title },
-  ]
+export function flavorEntries(character: Character): FlavorEntry[] {
+  return FLAVOR_LABELS.map(([field, label]) => ({
+    field,
+    label,
+    value: getFlavorEntry(character, field)?.title ?? null,
+  }))
 }

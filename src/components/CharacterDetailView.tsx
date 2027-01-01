@@ -6,6 +6,7 @@ import Snackbar from '@mui/material/Snackbar'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { Link, useParams } from 'react-router'
+import { setFlavorField } from '../domain/flavorFields'
 import { setNumericField } from '../domain/numericFields'
 import type { Character } from '../domain/types'
 import { findCharacter, updateCharacter } from '../storage/characterStorage'
@@ -18,7 +19,7 @@ const BackToCharactersControl = () => (
   </Button>
 )
 
-/** One saved character, with its Vitals editable in place. */
+/** One saved character, with its Vitals and flavor equipment editable. */
 export function CharacterDetailView() {
   const { id = '' } = useParams()
   return <CharacterDetail key={id} id={id} />
@@ -58,6 +59,7 @@ function CharacterDetail({ id }: { id: string }) {
         <CharacterSheet
           character={character}
           onEditVital={(field, value) => edit((stored) => setNumericField(stored, field, value))}
+          onEditFlavor={(field, index) => edit((stored) => setFlavorField(stored, field, index))}
         />
         <BackToCharactersControl />
       </Stack>
