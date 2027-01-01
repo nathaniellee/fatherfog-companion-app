@@ -12,7 +12,8 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import type { RollModifier } from '../domain/types'
 import { AttributeBadge } from './AttributeBadge'
-import { SkillPill, SkillPillRow } from './SkillPill'
+import { PillRow } from './Pill'
+import { SkillPill } from './SkillPill'
 
 /** A value the roll can target (a Stat, a Save, current Hope…). */
 export interface RollTargetOption {
@@ -152,7 +153,7 @@ function RollDialogBody({
                   No skills owned.
                 </Typography>
               ) : (
-                <SkillPillRow aria-labelledby="roll-skill-label">
+                <PillRow aria-labelledby="roll-skill-label">
                   {skills.map(({ id, label, bonus }) => (
                     <li key={id}>
                       <SkillPill
@@ -163,7 +164,7 @@ function RollDialogBody({
                       />
                     </li>
                   ))}
-                </SkillPillRow>
+                </PillRow>
               )}
             </Stack>
           )}

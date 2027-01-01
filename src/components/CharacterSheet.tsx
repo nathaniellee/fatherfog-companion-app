@@ -7,6 +7,7 @@ import type { Character } from '../domain/types'
 import { AttributeBadge } from './AttributeBadge'
 import { ClassTraitList } from './ClassTraitList'
 import { EquipmentDetails } from './EquipmentDetails'
+import { EquipmentPillList } from './EquipmentPillList'
 import { SectionCard } from './SectionCard'
 import { SkillPillList } from './SkillPillList'
 import { SplitPill } from './SplitPill'
@@ -83,7 +84,8 @@ export function CharacterSheet({ character, onEditVital }: CharacterSheetProps) 
       </SectionCard>
 
       <SectionCard title="Equipment">
-        <EquipmentDetails character={character} />
+        <EquipmentDetails character={character} showFlavor={false} />
+        <EquipmentPillList character={character} />
       </SectionCard>
     </Stack>
   )
