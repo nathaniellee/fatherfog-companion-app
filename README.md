@@ -4,20 +4,37 @@ A mobile-first web app for creating *Fatherfog 0e* characters and making their r
 
 ## Features
 
-- Create a character step by step, from stats and saves through class, equipment, and skills.
-- Leave character creation partway through and pick up where you left off.
-- Save multiple characters in your browser and view their full character sheets.
-- Edit a saved character's name, pronouns, stats, saves, health, and hope.
-- Roll stat checks, saves, hope saves, and death saves, with optional skill bonuses and advantage or disadvantage.
-- See each roll's outcome, including critical results, hope loss on a failure, and death table results.
+- Create a character step by step: roll stats and saves; select class; choose rucksack; roll cloak, brooch, trinket, and coin; and pick skills.
+- Save multiple characters and view their character sheets.
+- Make Stat and Save rolls for your active character.
 
-## Local Development
+## Running the App
 
 Requires [Node.js](https://nodejs.org/) 24 (or 22.22+) and npm.
 
 ```bash
-npm install      # install dependencies
-npm run dev      # start the dev server
+npm install
+npm run dev -- --host
+```
+
+Once the server starts, your terminal will display something like this:
+
+```text
+VITE v8.x.x  ready in 200 ms
+
+➜  Local:   http://localhost:5173/
+➜  Network: http://192.168.1.42:5173/
+```
+
+- **On the same computer:** Open the **Local** URL (`http://localhost:5173/`) in your browser.
+- **On a phone or tablet (same Wi-Fi):** Open the **Network** URL shown in your terminal (e.g., `[http://192.168.1.42:5173/](http://192.168.1.42:5173/)`). Make sure to use `http://`, not `https://`, and keep the terminal window open while using the app.
+
+Press `Ctrl+C` in the terminal to stop the server when you're done.
+
+## Local Development
+
+```bash
+npm run dev      # start the dev server (localhost only)
 npm test         # run the tests
 npm run build    # typecheck and build for production
 npm run preview  # serve the production build locally
