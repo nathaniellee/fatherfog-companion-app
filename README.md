@@ -32,7 +32,7 @@ VITE v8.x.x  ready in 200 ms
 ```
 
 - **On the same computer:** Open the **Local** URL (`http://localhost:5173/`) in your browser.
-- **On a phone or tablet (same Wi-Fi):** Open the **Network** URL shown in your terminal (e.g., `[http://192.168.1.42:5173/](http://192.168.1.42:5173/)`). Make sure to use `http://`, not `https://`, and keep the terminal window open while using the app.
+- **On a phone or tablet (same Wi-Fi):** Open the **Network** URL shown in your terminal (e.g., `http://192.168.1.42:5173/`). Make sure to use `http://`, not `https://`, and keep the terminal window open while using the app.
 
 Press `Ctrl+C` in the terminal to stop the server when you're done.
 
