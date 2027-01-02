@@ -33,10 +33,12 @@ interface CharacterSheetProps {
   onEditVital: (field: VitalField, value: number) => void
   /** Receives the index of the picked entry in the field's table. */
   onEditFlavor: (field: FlavorField, index: number) => void
+  /** Receives the amount to add, negative to subtract. */
+  onAdjustCoin: (delta: number) => void
 }
 
-/** The sheet a player uses at the table: one card per section. Vitals are editable in place, flavor equipment in its dialog. */
-export function CharacterSheet({ character, onEditVital, onEditFlavor }: CharacterSheetProps) {
+/** The sheet a player uses at the table: one card per section. Vitals are editable in place, flavor equipment and coin in their dialogs. */
+export function CharacterSheet({ character, onEditVital, onEditFlavor, onAdjustCoin }: CharacterSheetProps) {
   const cls = character.classId ? getClass(character.classId) : null
 
   return (
@@ -87,8 +89,8 @@ export function CharacterSheet({ character, onEditVital, onEditFlavor }: Charact
       </SectionCard>
 
       <SectionCard title="Equipment">
-        <EquipmentDetails character={character} showFlavor={false} />
-        <EquipmentPillList character={character} onEditFlavor={onEditFlavor} />
+        <EquipmentDetails character={character} showCoinAndFlavor={false} />
+        <EquipmentPillList character={character} onEditFlavor={onEditFlavor} onAdjustCoin={onAdjustCoin} />
       </SectionCard>
     </Stack>
   )

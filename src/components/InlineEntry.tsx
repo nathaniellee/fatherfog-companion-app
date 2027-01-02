@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useState } from 'react'
 import InputBase, { type InputBaseProps } from '@mui/material/InputBase'
 import type { SxProps, Theme } from '@mui/material/styles'
+import { selectAfterFocus } from './selectAfterFocus'
 
 interface InlineEntryProps<T extends string | number> {
   label: string
@@ -13,21 +14,6 @@ interface InlineEntryProps<T extends string | number> {
   /** Extra attributes for the `<input>`. */
   inputProps?: InputBaseProps['inputProps']
   sx?: SxProps<Theme>
-}
-
-/**
- * Selects the whole value once focus has settled. Focus from a click arrives on
- * mousedown; selecting while the button is still down puts the pressed pointer on
- * selected text (which can bring up the system menu) and lets a slight drag shrink
- * the selection, so wait for the release.
- */
-function selectAfterFocus(input: HTMLInputElement | HTMLTextAreaElement) {
-  const select = () =>
-    requestAnimationFrame(() => {
-      if (document.activeElement === input) input.select()
-    })
-  if (input.matches(':active')) window.addEventListener('mouseup', select, { once: true })
-  else select()
 }
 
 /**

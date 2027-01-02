@@ -310,9 +310,9 @@ describe('CharacterDetailView equipment', () => {
   it.each([
     ['set', FLAVOR],
     ['unset', { cloakColor: null, broochIndex: null, trinketIndex: null }],
-  ])('always shows a chip per flavor item (%s)', (_, flavor) => {
-    openWithFlavor(flavor)
-    expect(section().getAllByRole('button').map((button) => button.textContent)).toEqual(LABELS)
+  ])('always shows coin first and a chip per flavor item last (%s)', (_, flavor) => {
+    openWithFlavor({ ...flavor, coin: 123 })
+    expect(section().getAllByRole('button').map((button) => button.textContent)).toEqual(['123 Coin', ...LABELS])
   })
 
   it.each([
@@ -429,6 +429,131 @@ describe('CharacterDetailView equipment', () => {
     })
     fireEvent.click(dialog('Cloak').getByRole('button', { name: 'Blue' }))
     expect(buttonsIn('Cloak')).toEqual(['Red', 'Back'])
+    expect(screen.getByText(/could not be saved/)).toBeTruthy()
+  })
+})
+
+describe('CharacterDetailView coin', () => {
+  const openWithCoin = (coin: number) => {
+    const record = saved('Wren')
+    localStorage.setItem(CHARACTERS_KEY, JSON.stringify([{ ...record, character: { ...record.character, coin } }]))
+    open()
+  }
+  const section = () => within(screen.getByRole('region', { name: 'Equipment' }))
+  const chip = (coin: number) => section().getByRole('button', { name: `${coin} Coin` })
+  const dialog = () => within(screen.getByRole('dialog', { name: 'Coin' }))
+  const input = (name: string) => dialog().getByRole('textbox', { name }) as HTMLInputElement
+  const enter = (text: string) => fireEvent.change(input('Amount'), { target: { value: text } })
+  const press = (name: string) => fireEvent.click(dialog().getByRole('button', { name }))
+
+  it.each([123, 0, -99])('shows %i Coin as a chip and not as a text row', (coin) => {
+    openWithCoin(coin)
+    expect(chip(coin).textContent).toBe(`${coin} Coin`)
+    expect(section().queryByText('Coin')).toBeNull()
+    expect(section().getAllByRole('term').map((term) => term.textContent)).toEqual(['Rations', 'Equipment'])
+  })
+
+  it('opens with the read-only balance and an amount of 0', () => {
+    openWithCoin(123)
+    fireEvent.click(chip(123))
+    expect(dialog().getByRole('heading', { name: 'Coin' })).toBeTruthy()
+    expect(input('Current Coin').value).toBe('123')
+    expect(input('Current Coin').readOnly).toBe(true)
+    expect(input('Amount').value).toBe('0')
+    expect(dialog().getAllByRole('button').map((button) => button.textContent)).toEqual(['-', '+', 'Back'])
+  })
+
+  it.each([
+    ['Enter', 'keyDown', 'Enter'],
+    ['Space', 'keyUp', ' '],
+  ] as const)('opens with %s', (_, event, key) => {
+    openWithCoin(5)
+    act(() => chip(5).focus())
+    fireEvent[event](chip(5), { key })
+    expect(dialog().getByRole('heading', { name: 'Coin' })).toBeTruthy()
+  })
+
+  it.each([
+    ['Add Coin', 100, '23', 123],
+    ['Subtract Coin', 100, '40', 60],
+    ['Subtract Coin', 10, '25', -15],
+    ['Add Coin', -99, '100', 1],
+  ])('%s takes %i by %s to %i, which survives a reload', (control, coin, amount, expected) => {
+    openWithCoin(coin)
+    const before = wren()
+    fireEvent.click(chip(coin))
+    enter(amount)
+    press(control)
+
+    expect(input('Current Coin').value).toBe(String(expected))
+    expect(wren().character).toEqual({ ...before.character, coin: expected })
+    expect(Date.parse(wren().updatedAt)).toBeGreaterThan(Date.parse(CREATED))
+
+    cleanup()
+    open()
+    expect(chip(expected)).toBeTruthy()
+  })
+
+  it('limits the amount to 6 digits and the balance to 999999', () => {
+    openWithCoin(10)
+    fireEvent.click(chip(10))
+    expect(input('Amount').maxLength).toBe(6)
+    enter('999999')
+    press('Add Coin')
+    expect(input('Current Coin').value).toBe('999999')
+    expect(wren().character.coin).toBe(999999)
+  })
+
+  it('applies the amount again on each press', () => {
+    openWithCoin(10)
+    fireEvent.click(chip(10))
+    enter('5')
+    press('Add Coin')
+    press('Add Coin')
+    press('Subtract Coin')
+    expect(wren().character.coin).toBe(15)
+  })
+
+  it.each(['', ' ', '0', '1.5', 'abc', '-', '99999999999999999999'])('saves nothing for an amount of %j', (text) => {
+    openWithCoin(10)
+    const before = wren()
+    fireEvent.click(chip(10))
+    enter(text)
+    press('Add Coin')
+    press('Subtract Coin')
+    expect(input('Current Coin').value).toBe('10')
+    expect(wren()).toEqual(before)
+  })
+
+  it('selects the amount on focus, ready to be replaced', async () => {
+    openWithCoin(10)
+    fireEvent.click(chip(10))
+    act(() => input('Amount').focus())
+    await waitFor(() => expect([input('Amount').selectionStart, input('Amount').selectionEnd]).toEqual([0, 1]))
+  })
+
+  it('closes with Back, discarding an amount that was not applied', async () => {
+    openWithCoin(10)
+    const before = wren()
+    fireEvent.click(chip(10))
+    enter('5')
+    press('Back')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(wren()).toEqual(before)
+
+    fireEvent.click(chip(10))
+    expect(input('Amount').value).toBe('0')
+  })
+
+  it('keeps showing the saved balance when the change cannot be stored', () => {
+    openWithCoin(10)
+    fireEvent.click(chip(10))
+    enter('5')
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    press('Add Coin')
+    expect(input('Current Coin').value).toBe('10')
     expect(screen.getByText(/could not be saved/)).toBeTruthy()
   })
 })
