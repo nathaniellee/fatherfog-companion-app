@@ -2,6 +2,10 @@
 
 A mobile-first web app for creating *Fatherfog 0e* characters and making their rolls at the table.
 
+**Use the app:** <https://nathaniellee.github.io/fatherfog-companion-app/>
+
+Characters are saved only in the browser you create them in. Clearing your site data deletes them.
+
 ## Features
 
 - Create a character step by step:
@@ -13,7 +17,7 @@ A mobile-first web app for creating *Fatherfog 0e* characters and making their r
 - Save multiple characters and view their character sheets.
 - Make Stat and Save rolls for your active character.
 
-## Running the App
+## Running the App Locally
 
 Requires [Node.js](https://nodejs.org/) 24 (or 22.22+) and npm.
 
