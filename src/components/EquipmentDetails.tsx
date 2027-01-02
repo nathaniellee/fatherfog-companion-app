@@ -6,26 +6,20 @@ import { flavorEntries } from './labels'
 
 type DetailRow = readonly [label: string, value: string | number]
 
-function equipmentRows(character: Character): DetailRow[] {
-  return [
-    ['Rations', character.rations],
-    ['Equipment', character.inventory.map(inventoryItemLabel).join(', ') || 'None'],
-  ]
-}
-
 interface EquipmentDetailsProps {
   character: Character
   /** Adds the chosen rucksack, which only matters while creating a character. */
   showRucksack?: boolean
-  /** Adds coin and the flavor items as rows. Turn off where `EquipmentPillList` shows them instead. */
-  showCoinAndFlavor?: boolean
+  /** Adds rations, coin and the flavor items as rows. Turn off where `EquipmentPillList` shows them instead. */
+  showPillEntries?: boolean
 }
 
 /** Read-only label/value rows for a character's gear, coin and flavor items. */
-export function EquipmentDetails({ character, showRucksack = false, showCoinAndFlavor = true }: EquipmentDetailsProps) {
-  const rows = equipmentRows(character)
+export function EquipmentDetails({ character, showRucksack = false, showPillEntries = true }: EquipmentDetailsProps) {
+  const rows: DetailRow[] = [['Equipment', character.inventory.map(inventoryItemLabel).join(', ') || 'None']]
+  if (showPillEntries) rows.unshift(['Rations', character.rations])
   if (showRucksack) rows.unshift(['Rucksack', character.rucksackId ?? '—'])
-  if (showCoinAndFlavor) {
+  if (showPillEntries) {
     rows.push(
       ['Coin', character.coin],
       ...flavorEntries(character).map(({ label, value }): DetailRow => [label, value ?? '—']),

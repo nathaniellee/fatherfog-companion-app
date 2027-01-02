@@ -357,6 +357,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
 - **Equipment Display & Detail Dialog (Character Detail View Only):**
   - Equipment entries (e.g., `Coin`, `Rations`, `Cloak`, `Brooch`, `Trinket`) are presented as interactive items that, when activated (click, tap, or keyboard `Enter`/`Space`), open a detail dialog.
   - **Chip Ordering:** `Coin` appears first, followed immediately by `Rations`, then all other equipment entries, with `Cloak`, `Brooch`, and `Trinket` always appearing last.
+  - **Chip Quantity Wording:** The `Coin` and `Rations` chips use the singular word when the quantity is `1` or `-1` (`1 Coin`, `-1 Coin`, `1 Ration`) and the plural otherwise, including `0` (`0 Coins`, `5 Rations`).
   - **Generic `Equipment Details` Dialog:**
     - Used for standard equipment items (and temporarily for `Rations`), rather than creating item-specific dialogs.
     - **Title:** `Equipment Details`.
@@ -373,7 +374,7 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
     - **Footer:** Includes a **Back** control that dismisses the dialog.
     - Note: This applies to editing on the Character Detail View only; character creation still follows the **Roll-Once Rule** (§4) for Brooches and Trinkets.
   - **Adjusting Coin:**
-    - Coin is displayed with its current quantity (e.g., `123 Coin`) and opens a **Coin** detail dialog when activated.
+    - Coin is displayed with its current quantity (e.g., `123 Coins`) and opens a **Coin** detail dialog when activated.
     - The dialog displays the current `coin` value (read-only) alongside a delta adjustment control that lets the user enter a numeric amount (default `0`) and decrement (`-`) or increment (`+`) the current balance by that amount.
     - Each adjustment persists immediately to `localStorage` (`fatherfog_characters_v1`) and updates the record's `updatedAt` timestamp. Negative balances are allowed per §1.
   - The creation workflow's **Summary & Review** screen (Step 8, §0) remains unchanged: rucksack and flavor/coin fields remain plain read-only summary text.

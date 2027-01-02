@@ -9,6 +9,7 @@ import { Link, useParams } from 'react-router'
 import { adjustCoin } from '../domain/coin'
 import { setFlavorField } from '../domain/flavorFields'
 import { setNumericField } from '../domain/numericFields'
+import { setRations } from '../domain/rations'
 import type { Character } from '../domain/types'
 import { findCharacter, updateCharacter } from '../storage/characterStorage'
 import { APP_MAX_WIDTH_PX } from '../theme'
@@ -20,7 +21,7 @@ const BackToCharactersControl = () => (
   </Button>
 )
 
-/** One saved character, with its Vitals, flavor equipment and coin editable. */
+/** One saved character, with its Vitals, flavor equipment, coin and rations editable. */
 export function CharacterDetailView() {
   const { id = '' } = useParams()
   return <CharacterDetail key={id} id={id} />
@@ -62,6 +63,7 @@ function CharacterDetail({ id }: { id: string }) {
           onEditVital={(field, value) => edit((stored) => setNumericField(stored, field, value))}
           onEditFlavor={(field, index) => edit((stored) => setFlavorField(stored, field, index))}
           onAdjustCoin={(delta) => edit((stored) => adjustCoin(stored, delta))}
+          onEditRations={(rations) => edit((stored) => setRations(stored, rations))}
         />
         <BackToCharactersControl />
       </Stack>

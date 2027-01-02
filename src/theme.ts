@@ -12,7 +12,10 @@ export const TRACKER_MAX_WIDTH_PX = 680
 /** Number size shared by the Stat/Save badges and the Health/Hope pills. */
 export const VALUE_FONT_PX = 28
 
-/** Highlight for the pill half or row around an `InlineEntry`. Hover is skipped on touch, where it sticks. */
+/** Diameter of a circular value badge; fits the ring closely around a three-digit value. */
+export const BADGE_SIZE_PX = 64
+
+/** Highlight for the pill half, badge or row around an `InlineEntry`. Hover is skipped on touch, where it sticks. */
 export const INLINE_ENTRY_SURFACE_SX = {
   transition: 'background-color 150ms',
   '@media (hover: hover)': { '&:hover': { bgcolor: 'action.hover' } },

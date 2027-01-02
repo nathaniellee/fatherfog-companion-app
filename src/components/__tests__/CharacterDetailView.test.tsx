@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import { applyClass, createCharacter } from '../../domain/creation'
 import { getClass } from '../../domain/data/classes'
+import { getEquipment } from '../../domain/data/equipment'
 import { BROOCHES, CLOAK_COLORS, TRINKETS, getBrooch, getTrinket } from '../../domain/data/flavor'
 import { getSkill } from '../../domain/data/skills'
 import { type VitalField, getNumericField } from '../../domain/numericFields'
@@ -207,7 +208,7 @@ describe('CharacterDetailView sections', () => {
     open()
     const section = (name: string) => within(screen.getByRole('region', { name }))
     expect(section('Class').getByText(getClass('worker').name)).toBeTruthy()
-    expect(section('Equipment').getByText('Rations')).toBeTruthy()
+    expect(section('Equipment').getByText('Equipment', { selector: 'dt' })).toBeTruthy()
     expect(section('Equipment').queryByText('Rucksack')).toBeNull() // Only matters during creation.
     expect([...fieldsIn('Class'), ...fieldsIn('Equipment')]).toEqual([])
   })
@@ -310,9 +311,13 @@ describe('CharacterDetailView equipment', () => {
   it.each([
     ['set', FLAVOR],
     ['unset', { cloakColor: null, broochIndex: null, trinketIndex: null }],
-  ])('always shows coin first and a chip per flavor item last (%s)', (_, flavor) => {
-    openWithFlavor({ ...flavor, coin: 123 })
-    expect(section().getAllByRole('button').map((button) => button.textContent)).toEqual(['123 Coin', ...LABELS])
+  ])('always shows coin first, then rations, and a chip per flavor item last (%s)', (_, flavor) => {
+    openWithFlavor({ ...flavor, coin: 123, rations: 7 })
+    expect(section().getAllByRole('button').map((button) => button.textContent)).toEqual([
+      '123 Coins',
+      '7 Rations',
+      ...LABELS,
+    ])
   })
 
   it.each([
@@ -440,17 +445,23 @@ describe('CharacterDetailView coin', () => {
     open()
   }
   const section = () => within(screen.getByRole('region', { name: 'Equipment' }))
-  const chip = (coin: number) => section().getByRole('button', { name: `${coin} Coin` })
+  const chip = (coin: number) => section().getByRole('button', { name: new RegExp(`^${coin} Coins?$`) })
   const dialog = () => within(screen.getByRole('dialog', { name: 'Coin' }))
   const input = (name: string) => dialog().getByRole('textbox', { name }) as HTMLInputElement
   const enter = (text: string) => fireEvent.change(input('Amount'), { target: { value: text } })
   const press = (name: string) => fireEvent.click(dialog().getByRole('button', { name }))
 
-  it.each([123, 0, -99])('shows %i Coin as a chip and not as a text row', (coin) => {
+  it.each([
+    [123, '123 Coins'],
+    [1, '1 Coin'],
+    [0, '0 Coins'],
+    [-1, '-1 Coin'],
+    [-99, '-99 Coins'],
+  ])('shows %i coin as the chip "%s" and not as a text row', (coin, label) => {
     openWithCoin(coin)
-    expect(chip(coin).textContent).toBe(`${coin} Coin`)
+    expect(chip(coin).textContent).toBe(label)
     expect(section().queryByText('Coin')).toBeNull()
-    expect(section().getAllByRole('term').map((term) => term.textContent)).toEqual(['Rations', 'Equipment'])
+    expect(section().getAllByRole('term').map((term) => term.textContent)).toEqual(['Equipment'])
   })
 
   it('opens with the read-only balance and an amount of 0', () => {
@@ -554,6 +565,109 @@ describe('CharacterDetailView coin', () => {
     })
     press('Add Coin')
     expect(input('Current Coin').value).toBe('10')
+    expect(screen.getByText(/could not be saved/)).toBeTruthy()
+  })
+})
+
+describe('CharacterDetailView rations', () => {
+  const openWithRations = (rations: number) => {
+    const record = saved('Wren')
+    localStorage.setItem(CHARACTERS_KEY, JSON.stringify([{ ...record, character: { ...record.character, rations } }]))
+    open()
+  }
+  const section = () => within(screen.getByRole('region', { name: 'Equipment' }))
+  const chip = (rations: number) => section().getByRole('button', { name: new RegExp(`^${rations} Rations?$`) })
+  const dialog = () => within(screen.getByRole('dialog', { name: 'Equipment Details' }))
+
+  it.each([
+    [7, '7 Rations'],
+    [1, '1 Ration'],
+    [0, '0 Rations'],
+  ])('shows %i rations as the chip "%s" and not as a text row', (rations, label) => {
+    openWithRations(rations)
+    expect(chip(rations).textContent).toBe(label)
+    expect(section().queryByText('Rations')).toBeNull()
+  })
+
+  it('opens the generic details with the name, description and quantity', () => {
+    openWithRations(7)
+    fireEvent.click(chip(7))
+    expect(dialog().getByRole('heading', { name: 'Equipment Details' })).toBeTruthy()
+    expect(dialog().getAllByRole('term').map((term) => term.textContent)).toEqual(['Name', 'Description'])
+    expect(dialog().getAllByRole('definition').map((value) => value.textContent)).toEqual([
+      'Rations',
+      getEquipment('dried-meal').description,
+    ])
+    expect(field('Quantity').value).toBe('7')
+    expect(dialog().getAllByRole('button').map((button) => button.textContent)).toEqual(['Back'])
+  })
+
+  it.each([
+    ['Enter', 'keyDown', 'Enter'],
+    ['Space', 'keyUp', ' '],
+  ] as const)('opens with %s', (_, event, key) => {
+    openWithRations(5)
+    act(() => chip(5).focus())
+    fireEvent[event](chip(5), { key })
+    expect(dialog().getByRole('heading', { name: 'Equipment Details' })).toBeTruthy()
+  })
+
+  it.each([
+    ['12', 12],
+    ['0', 0],
+    ['-4', 0],
+  ])('saves a quantity entered as %j as %i, which survives a reload', (text, expected) => {
+    openWithRations(7)
+    const before = wren()
+    fireEvent.click(chip(7))
+    edit('Quantity', text)
+
+    expect(field('Quantity').value).toBe(String(expected))
+    expect(wren().character).toEqual({ ...before.character, rations: expected })
+    expect(Date.parse(wren().updatedAt)).toBeGreaterThan(Date.parse(CREATED))
+
+    cleanup()
+    open()
+    expect(chip(expected)).toBeTruthy()
+  })
+
+  it.each(['', '1.5', 'abc', '7'])('saves nothing for a quantity of %j', (text) => {
+    openWithRations(7)
+    const before = wren()
+    fireEvent.click(chip(7))
+    edit('Quantity', text)
+    expect(field('Quantity').value).toBe('7')
+    expect(wren()).toEqual(before)
+  })
+
+  it('closes with Back, leaving the character unchanged', async () => {
+    openWithRations(7)
+    const before = wren()
+    fireEvent.click(chip(7))
+    fireEvent.click(dialog().getByRole('button', { name: 'Back' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(wren()).toEqual(before)
+  })
+
+  it('saves a quantity still being typed when Back is pressed', async () => {
+    openWithRations(7)
+    fireEvent.click(chip(7))
+    type('Quantity', '9')
+    // Like a tap on iOS, this click does not blur the input first.
+    fireEvent.click(dialog().getByRole('button', { name: 'Back' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(wren().character.rations).toBe(9)
+    expect(chip(9)).toBeTruthy()
+  })
+
+  it('keeps showing the saved quantity when the change cannot be stored', () => {
+    openWithRations(7)
+    fireEvent.click(chip(7))
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    edit('Quantity', '9')
+    expect(field('Quantity').value).toBe('7')
     expect(screen.getByText(/could not be saved/)).toBeTruthy()
   })
 })
