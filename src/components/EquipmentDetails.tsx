@@ -6,25 +6,15 @@ import { flavorEntries } from './labels'
 
 type DetailRow = readonly [label: string, value: string | number]
 
-interface EquipmentDetailsProps {
-  character: Character
-  /** Adds the chosen rucksack, which only matters while creating a character. */
-  showRucksack?: boolean
-  /** Adds rations, coin and the flavor items as rows. Turn off where `EquipmentPillList` shows them instead. */
-  showPillEntries?: boolean
-}
-
-/** Read-only label/value rows for a character's gear, coin and flavor items. */
-export function EquipmentDetails({ character, showRucksack = false, showPillEntries = true }: EquipmentDetailsProps) {
-  const rows: DetailRow[] = [['Equipment', character.inventory.map(inventoryItemLabel).join(', ') || 'None']]
-  if (showPillEntries) rows.unshift(['Rations', character.rations])
-  if (showRucksack) rows.unshift(['Rucksack', character.rucksackId ?? '—'])
-  if (showPillEntries) {
-    rows.push(
-      ['Coin', character.coin],
-      ...flavorEntries(character).map(({ label, value }): DetailRow => [label, value ?? '—']),
-    )
-  }
+/** The Summary step's read-only label/value rows for a character's gear, coin and flavor items. */
+export function EquipmentDetails({ character }: { character: Character }) {
+  const rows: DetailRow[] = [
+    ['Rucksack', character.rucksackId ?? '—'],
+    ['Rations', character.rations],
+    ['Equipment', character.inventory.map(inventoryItemLabel).join(', ') || 'None'],
+    ['Coin', character.coin],
+    ...flavorEntries(character).map(({ label, value }): DetailRow => [label, value ?? '—']),
+  ]
 
   return (
     <Stack component="dl" spacing={1} sx={{ m: 0 }}>

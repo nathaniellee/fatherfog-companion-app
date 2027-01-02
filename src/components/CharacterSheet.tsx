@@ -7,7 +7,6 @@ import type { VitalField } from '../domain/numericFields'
 import type { Character } from '../domain/types'
 import { AttributeBadge } from './AttributeBadge'
 import { ClassTraitList } from './ClassTraitList'
-import { EquipmentDetails } from './EquipmentDetails'
 import { EquipmentPillList } from './EquipmentPillList'
 import { LabeledText } from './LabeledText'
 import { SectionCard } from './SectionCard'
@@ -23,15 +22,18 @@ interface CharacterSheetProps {
   /** Receives the amount to add, negative to subtract. */
   onAdjustCoin: (delta: number) => void
   onEditRations: (rations: number) => void
+  /** Receives the row's `instanceId` and its new quantity; `0` removes the item. */
+  onEditInventory: (instanceId: string, quantity: number) => void
 }
 
-/** The sheet a player uses at the table: one card per section. Vitals are editable in place, flavor equipment, coin and rations in their dialogs. */
+/** The sheet a player uses at the table: one card per section. Vitals are editable in place, equipment in its dialogs. */
 export function CharacterSheet({
   character,
   onEditVital,
   onEditFlavor,
   onAdjustCoin,
   onEditRations,
+  onEditInventory,
 }: CharacterSheetProps) {
   const cls = character.classId ? getClass(character.classId) : null
 
@@ -83,12 +85,12 @@ export function CharacterSheet({
       </SectionCard>
 
       <SectionCard title="Equipment">
-        <EquipmentDetails character={character} showPillEntries={false} />
         <EquipmentPillList
           character={character}
           onEditFlavor={onEditFlavor}
           onAdjustCoin={onAdjustCoin}
           onEditRations={onEditRations}
+          onEditInventory={onEditInventory}
         />
       </SectionCard>
     </Stack>

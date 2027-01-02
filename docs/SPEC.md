@@ -355,16 +355,19 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - The dialog is **read-only**: do **not** include a remove/delete skill action.
   - The creation workflow's **Summary & Review** screen (Step 8, §0) remains unchanged: plain-text, comma-delimited skill names with no modifiers, pills, tooltips, or dialog interactions.
 - **Equipment Display & Detail Dialog (Character Detail View Only):**
-  - Equipment entries (e.g., `Coin`, `Rations`, `Cloak`, `Brooch`, `Trinket`) are presented as interactive items that, when activated (click, tap, or keyboard `Enter`/`Space`), open a detail dialog.
-  - **Chip Ordering:** `Coin` appears first, followed immediately by `Rations`, then all other equipment entries, with `Cloak`, `Brooch`, and `Trinket` always appearing last.
-  - **Chip Quantity Wording:** The `Coin` and `Rations` chips use the singular word when the quantity is `1` or `-1` (`1 Coin`, `-1 Coin`, `1 Ration`) and the plural otherwise, including `0` (`0 Coins`, `5 Rations`).
+  - Equipment entries (`Coin`, `Rations`, inventory items from the selected rucksack, `Cloak`, `Brooch`, and `Trinket`) are presented as interactive items that, when activated (click, tap, or keyboard `Enter`/`Space`), open a detail dialog. (`Waterskin` is omitted from the chip list for now.)
+  - **Chip Ordering:** `Coin` appears first, followed immediately by `Rations`, then all items in `character.inventory` sorted alphabetically by their resolved display name, with `Cloak`, `Brooch`, and `Trinket` always appearing last.
+  - **Chip Display Name & Quantity Wording:**
+    - For `Coin` and `Rations`, use the singular word when the quantity is `1` or `-1` (`1 Coin`, `-1 Coin`, `1 Ration`) and the plural otherwise, including `0` (`0 Coins`, `5 Rations`).
+    - For `character.inventory` items, use `customName` when present (including all `custom-item` entries); otherwise use the catalog item's `name` from `src/domain/data/equipment.ts`. Do not surface the underlying catalog name when `customName` is set.
+    - For `character.inventory` items with a quantity greater than `1`, append ` x<quantity>` to the chip label (e.g., `Quill x3`). Items with a quantity of `1` display only the item name.
   - **Generic `Equipment Details` Dialog:**
-    - Used for standard equipment items (and temporarily for `Rations`), rather than creating item-specific dialogs.
+    - Used for standard `character.inventory` items (and temporarily for `Rations`), rather than creating item-specific dialogs.
     - **Title:** `Equipment Details`.
     - **Content:**
-      - **Name:** The item's display name (e.g., `Rations`).
-      - **Description:** The item's rulebook description.
-      - **Quantity:** An editable numeric badge field defaulting to `1`. Valid edits persist immediately to `localStorage` (`fatherfog_characters_v1`) and update the record's `updatedAt` timestamp.
+      - **Name:** The item's resolved display name (`customName` if present, otherwise the catalog `name` from `src/domain/data/equipment.ts`).
+      - **Description:** The item's description from `src/domain/data/equipment.ts`. For `custom-item` entries (or any item with an empty/missing description), keep the **Description** section visible and display `--`.
+      - **Quantity:** An editable numeric badge field defaulting to `1`. Valid integer edits persist immediately to `localStorage` (`fatherfog_characters_v1`) and update the record's `updatedAt` timestamp. Setting the quantity of an inventory item to `0` removes the item from `character.inventory` (and removes its chip from the list). `Coin`, `Rations`, `Cloak`, `Brooch`, and `Trinket` are never removed.
     - **Footer:** Includes a **Back** control matching the other equipment dialogs that dismisses the dialog.
     - **Rations Mapping (Temporary):** Activating the `Rations` chip opens this generic `Equipment Details` dialog backed by the character's first-class `rations` counter (§1), using the `Dried Meal` description from `docs/rulebook-equipment.md` until equipment name and description mappings are formalized.
   - **Flavor Detail Dialog (`Cloak`, `Brooch`, `Trinket`):**

@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography'
 import { Link, useParams } from 'react-router'
 import { adjustCoin } from '../domain/coin'
 import { setFlavorField } from '../domain/flavorFields'
+import { setInventoryQuantity } from '../domain/inventory'
 import { setNumericField } from '../domain/numericFields'
 import { setRations } from '../domain/rations'
 import type { Character } from '../domain/types'
@@ -21,7 +22,7 @@ const BackToCharactersControl = () => (
   </Button>
 )
 
-/** One saved character, with its Vitals, flavor equipment, coin and rations editable. */
+/** One saved character, with its Vitals and equipment editable. */
 export function CharacterDetailView() {
   const { id = '' } = useParams()
   return <CharacterDetail key={id} id={id} />
@@ -64,6 +65,9 @@ function CharacterDetail({ id }: { id: string }) {
           onEditFlavor={(field, index) => edit((stored) => setFlavorField(stored, field, index))}
           onAdjustCoin={(delta) => edit((stored) => adjustCoin(stored, delta))}
           onEditRations={(rations) => edit((stored) => setRations(stored, rations))}
+          onEditInventory={(instanceId, quantity) =>
+            edit((stored) => setInventoryQuantity(stored, instanceId, quantity))
+          }
         />
         <BackToCharactersControl />
       </Stack>

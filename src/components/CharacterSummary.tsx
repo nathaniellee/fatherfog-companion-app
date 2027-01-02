@@ -93,7 +93,7 @@ export function CharacterSummary({ title, character, onEditName, onEditPronouns,
         </SummarySection>
 
         <SummarySection title="Equipment">
-          <EquipmentDetails character={character} showRucksack />
+          <EquipmentDetails character={character} />
         </SummarySection>
 
         <Stack direction="row" spacing={1.5} sx={{ pt: 1, borderTop: 1, borderColor: 'divider' }}>
