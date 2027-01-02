@@ -355,18 +355,26 @@ Each class applies stat/save modifiers, grants static and/or player-selected sta
   - The dialog is **read-only**: do **not** include a remove/delete skill action.
   - The creation workflow's **Summary & Review** screen (Step 8, §0) remains unchanged: plain-text, comma-delimited skill names with no modifiers, pills, tooltips, or dialog interactions.
 - **Equipment Display & Detail Dialog (Character Detail View Only):**
-  - Equipment entries (e.g., `Cloak`, `Brooch`, `Trinket`, `Coin`) are presented as interactive items that, when activated (click, tap, or keyboard `Enter`/`Space`), open an **Equipment Detail Dialog**.
-  - **Dialog Structure:**
+  - Equipment entries (e.g., `Coin`, `Rations`, `Cloak`, `Brooch`, `Trinket`) are presented as interactive items that, when activated (click, tap, or keyboard `Enter`/`Space`), open a detail dialog.
+  - **Chip Ordering:** `Coin` appears first, followed immediately by `Rations`, then all other equipment entries, with `Cloak`, `Brooch`, and `Trinket` always appearing last.
+  - **Chip Quantity Wording:** The `Coin` and `Rations` chips use the singular word when the quantity is `1` or `-1` (`1 Coin`, `-1 Coin`, `1 Ration`) and the plural otherwise, including `0` (`0 Coins`, `5 Rations`).
+  - **Generic `Equipment Details` Dialog:**
+    - Used for standard equipment items (and temporarily for `Rations`), rather than creating item-specific dialogs.
+    - **Title:** `Equipment Details`.
+    - **Content:**
+      - **Name:** The item's display name (e.g., `Rations`).
+      - **Description:** The item's rulebook description.
+      - **Quantity:** An editable numeric badge field defaulting to `1`. Valid edits persist immediately to `localStorage` (`fatherfog_characters_v1`) and update the record's `updatedAt` timestamp.
+    - **Footer:** Includes a **Back** control matching the other equipment dialogs that dismisses the dialog.
+    - **Rations Mapping (Temporary):** Activating the `Rations` chip opens this generic `Equipment Details` dialog backed by the character's first-class `rations` counter (§1), using the `Dried Meal` description from `docs/rulebook-equipment.md` until equipment name and description mappings are formalized.
+  - **Flavor Detail Dialog (`Cloak`, `Brooch`, `Trinket`):**
     - **Title:** The entry's category label (e.g., `Cloak`, `Brooch`, `Trinket`).
-    - **Content:** Displays the entry's value (e.g., `Red`, `Dice (Snake Eyes)`, `Desiccated Figure`), designed to accommodate additional details for other equipment types as needed.
+    - **Content:** Displays the entry's value (e.g., `Red`, `Dice (Snake Eyes)`, `Desiccated Figure`) as an interactive control.
+    - **Selecting & Updating Values:** Activating the current value presents the full list of possible values for that category (from §4). Selecting a value immediately replaces the character's current selection, persists the change to `localStorage` (`fatherfog_characters_v1`), and updates the record's `updatedAt` timestamp.
     - **Footer:** Includes a **Back** control that dismisses the dialog.
-  - **Selecting & Updating Flavor Values (`Cloak`, `Brooch`, `Trinket`):**
-    - Inside the detail dialog, the current value is itself an interactive control.
-    - Activating it presents the full list of possible values for that category (from §4).
-    - Selecting a value immediately replaces the character's current selection, persists the change to `localStorage` (`fatherfog_characters_v1`), and updates the record's `updatedAt` timestamp.
     - Note: This applies to editing on the Character Detail View only; character creation still follows the **Roll-Once Rule** (§4) for Brooches and Trinkets.
   - **Adjusting Coin:**
-    - Coin is displayed with its current quantity (e.g., `123 Coin`) and opens a **Coin** detail dialog when activated.
+    - Coin is displayed with its current quantity (e.g., `123 Coins`) and opens a **Coin** detail dialog when activated.
     - The dialog displays the current `coin` value (read-only) alongside a delta adjustment control that lets the user enter a numeric amount (default `0`) and decrement (`-`) or increment (`+`) the current balance by that amount.
     - Each adjustment persists immediately to `localStorage` (`fatherfog_characters_v1`) and updates the record's `updatedAt` timestamp. Negative balances are allowed per §1.
   - The creation workflow's **Summary & Review** screen (Step 8, §0) remains unchanged: rucksack and flavor/coin fields remain plain read-only summary text.

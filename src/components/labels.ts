@@ -24,6 +24,11 @@ export function formatSigned(value: number): string {
   return value < 0 ? `−${Math.abs(value)}` : `+${value}`
 }
 
+/** `1 Coin`, `-1 Coin`, `0 Coins`, `5 Coins`. */
+export function quantityLabel(quantity: number, singular: string, plural: string): string {
+  return `${quantity} ${Math.abs(quantity) === 1 ? singular : plural}`
+}
+
 /**
  * Display name for an owned skill. A player-entered label replaces all but the last word:
  * "Handaxe" on `Weapon Specialty` → "Handaxe Specialty" (docs/SPEC.md §5).

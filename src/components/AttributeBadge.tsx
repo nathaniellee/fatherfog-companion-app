@@ -1,10 +1,7 @@
 import Box from '@mui/material/Box'
 import InputBase from '@mui/material/InputBase'
 import Typography from '@mui/material/Typography'
-import { VALUE_FONT_PX } from '../theme'
-
-/** Fits the ring closely around a three-digit value. */
-const BADGE_SIZE_PX = 64
+import { BADGE_SIZE_PX, VALUE_FONT_PX } from '../theme'
 
 interface AttributeBadgeProps {
   label: string

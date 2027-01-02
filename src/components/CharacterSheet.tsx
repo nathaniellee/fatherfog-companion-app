@@ -9,24 +9,11 @@ import { AttributeBadge } from './AttributeBadge'
 import { ClassTraitList } from './ClassTraitList'
 import { EquipmentDetails } from './EquipmentDetails'
 import { EquipmentPillList } from './EquipmentPillList'
+import { LabeledText } from './LabeledText'
 import { SectionCard } from './SectionCard'
 import { SkillPillList } from './SkillPillList'
 import { SplitPill } from './SplitPill'
 import { SAVE_LABELS, STAT_LABELS } from './labels'
-
-/** Read-only text beneath its label. */
-function IdentityField({ label, value }: { label: string; value: string }) {
-  return (
-    <Stack component="dl" spacing={0.25} sx={{ m: 0 }}>
-      <Typography component="dt" sx={{ fontWeight: 'fontWeightBold' }}>
-        {label}
-      </Typography>
-      <Typography component="dd" sx={{ m: 0, overflowWrap: 'anywhere' }}>
-        {value}
-      </Typography>
-    </Stack>
-  )
-}
 
 interface CharacterSheetProps {
   character: Character
@@ -35,17 +22,24 @@ interface CharacterSheetProps {
   onEditFlavor: (field: FlavorField, index: number) => void
   /** Receives the amount to add, negative to subtract. */
   onAdjustCoin: (delta: number) => void
+  onEditRations: (rations: number) => void
 }
 
-/** The sheet a player uses at the table: one card per section. Vitals are editable in place, flavor equipment and coin in their dialogs. */
-export function CharacterSheet({ character, onEditVital, onEditFlavor, onAdjustCoin }: CharacterSheetProps) {
+/** The sheet a player uses at the table: one card per section. Vitals are editable in place, flavor equipment, coin and rations in their dialogs. */
+export function CharacterSheet({
+  character,
+  onEditVital,
+  onEditFlavor,
+  onAdjustCoin,
+  onEditRations,
+}: CharacterSheetProps) {
   const cls = character.classId ? getClass(character.classId) : null
 
   return (
     <Stack spacing={2}>
       <SectionCard>
-        <IdentityField label="Character Name" value={character.name} />
-        <IdentityField label="Pronouns" value={character.pronouns} />
+        <LabeledText label="Character Name" value={character.name} />
+        <LabeledText label="Pronouns" value={character.pronouns} />
       </SectionCard>
 
       <SectionCard title="Vitals">
@@ -89,8 +83,13 @@ export function CharacterSheet({ character, onEditVital, onEditFlavor, onAdjustC
       </SectionCard>
 
       <SectionCard title="Equipment">
-        <EquipmentDetails character={character} showCoinAndFlavor={false} />
-        <EquipmentPillList character={character} onEditFlavor={onEditFlavor} onAdjustCoin={onAdjustCoin} />
+        <EquipmentDetails character={character} showPillEntries={false} />
+        <EquipmentPillList
+          character={character}
+          onEditFlavor={onEditFlavor}
+          onAdjustCoin={onAdjustCoin}
+          onEditRations={onEditRations}
+        />
       </SectionCard>
     </Stack>
   )

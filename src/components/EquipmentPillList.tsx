@@ -1,11 +1,13 @@
 import { useState } from 'react'
+import { getEquipment } from '../domain/data/equipment'
 import { type FlavorField, FLAVOR_TABLES } from '../domain/flavorFields'
 import type { Character } from '../domain/types'
 import { CoinDetails } from './CoinDetails'
 import { EquipmentDetailDialog } from './EquipmentDetailDialog'
+import { EquipmentItemDialog } from './EquipmentItemDialog'
 import { FlavorDetails } from './FlavorDetails'
 import { Pill, PillRow } from './Pill'
-import { type FlavorEntry, flavorEntries } from './labels'
+import { type FlavorEntry, flavorEntries, quantityLabel } from './labels'
 
 interface FlavorPillProps extends FlavorEntry {
   onSelect: (index: number) => void
@@ -59,10 +61,34 @@ const CoinPill = ({ coin, onAdjust }: CoinPillProps) => {
 
   return (
     <>
-      <Pill label={`${coin} Coin`} onClick={() => setOpen(true)} opensDialog />
+      <Pill label={quantityLabel(coin, 'Coin', 'Coins')} onClick={() => setOpen(true)} opensDialog />
       <EquipmentDetailDialog title="Coin" open={open} onClose={() => setOpen(false)}>
         <CoinDetails coin={coin} onAdjust={onAdjust} />
       </EquipmentDetailDialog>
+    </>
+  )
+}
+
+interface RationsPillProps {
+  rations: number
+  onEdit: (rations: number) => void
+}
+
+const RationsPill = ({ rations, onEdit }: RationsPillProps) => {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <>
+      <Pill label={quantityLabel(rations, 'Ration', 'Rations')} onClick={() => setOpen(true)} opensDialog />
+      <EquipmentItemDialog
+        name="Rations"
+        // Temporary: borrows Dried Meal's description until equipment name/description mappings are formalized.
+        description={getEquipment('dried-meal').description ?? '—'}
+        quantity={rations}
+        onEditQuantity={onEdit}
+        open={open}
+        onClose={() => setOpen(false)}
+      />
     </>
   )
 }
@@ -73,17 +99,26 @@ interface EquipmentPillListProps {
   onEditFlavor: (field: FlavorField, index: number) => void
   /** Receives the amount to add, negative to subtract. */
   onAdjustCoin: (delta: number) => void
+  onEditRations: (rations: number) => void
 }
 
 /**
- * Wrapping row of a character's coin and flavor equipment, set or not; each opens its
- * details, where it can be changed. Coin is always first and the flavor items always
- * last; pills for any other equipment belong between them.
+ * Wrapping row of a character's coin, rations and flavor equipment, set or not; each opens
+ * its details, where it can be changed. Coin is always first, then rations, and the flavor
+ * items are always last; pills for any other equipment belong before those.
  */
-export const EquipmentPillList = ({ character, onEditFlavor, onAdjustCoin }: EquipmentPillListProps) => (
+export const EquipmentPillList = ({
+  character,
+  onEditFlavor,
+  onAdjustCoin,
+  onEditRations,
+}: EquipmentPillListProps) => (
   <PillRow>
     <li key="coin">
       <CoinPill coin={character.coin} onAdjust={onAdjustCoin} />
+    </li>
+    <li key="rations">
+      <RationsPill rations={character.rations} onEdit={onEditRations} />
     </li>
     {flavorEntries(character).map((entry) => (
       <li key={entry.field}>
