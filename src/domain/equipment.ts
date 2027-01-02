@@ -6,6 +6,7 @@ import { getClass } from './data/classes'
 import { getEquipment } from './data/equipment'
 import { getRucksack, type RucksackManifestEntry } from './data/rucksacks'
 import { rollDice } from './dice'
+import { inventoryItemName } from './inventory'
 import type { Character, InventoryItem, Quantity, Rng, RucksackId } from './types'
 
 /** A fixed quantity, or a dice quantity rolled with `rng`. */
@@ -155,6 +156,6 @@ export function getTotalDefense(inventory: readonly Pick<InventoryItem, 'catalog
 
 /** Display label for an inventory row: its custom or catalog name, plus `(qty)` when more than one. */
 export function inventoryItemLabel(item: Pick<InventoryItem, 'catalogItemId' | 'customName' | 'quantity'>): string {
-  const name = item.customName ?? getEquipment(item.catalogItemId).name
+  const name = inventoryItemName(item)
   return item.quantity > 1 ? `${name} (${item.quantity})` : name
 }

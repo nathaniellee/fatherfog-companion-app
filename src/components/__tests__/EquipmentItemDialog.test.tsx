@@ -13,3 +13,8 @@ it('shows any item, with a quantity of 1 unless given', () => {
   expect(screen.getAllByRole('definition').map((value) => value.textContent)).toEqual(['Hammer', 'Blunt.'])
   expect((screen.getByRole('textbox', { name: 'Quantity' }) as HTMLInputElement).value).toBe('1')
 })
+
+it.each([undefined, ''])('keeps the description visible as a placeholder when it is %j', (description) => {
+  render(<EquipmentItemDialog name="Hammer" description={description} onEditQuantity={() => {}} open onClose={() => {}} />)
+  expect(screen.getAllByRole('definition').map((value) => value.textContent)).toEqual(['Hammer', '--'])
+})

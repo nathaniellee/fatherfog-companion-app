@@ -8,7 +8,8 @@ import { NumberEntry } from './NumberEntry'
 
 interface EquipmentItemDialogProps {
   name: string
-  description: string
+  /** A placeholder is shown when it is missing or empty. */
+  description?: string
   quantity?: number
   /** Receives any whole number typed; the caller applies the item's bounds. */
   onEditQuantity: (quantity: number) => void
@@ -29,7 +30,7 @@ export const EquipmentItemDialog = ({
     <Stack spacing={2}>
       <Stack spacing={2} sx={{ textAlign: 'left' }}>
         <LabeledText label="Name" value={name} />
-        <LabeledText label="Description" value={description} />
+        <LabeledText label="Description" value={description || '--'} />
       </Stack>
       <Stack spacing={1} sx={{ alignItems: 'center' }}>
         <Box

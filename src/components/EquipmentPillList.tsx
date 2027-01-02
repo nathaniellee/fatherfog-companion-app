@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { getEquipment } from '../domain/data/equipment'
 import { type FlavorField, FLAVOR_TABLES } from '../domain/flavorFields'
-import type { Character } from '../domain/types'
+import { inventoryItemDescription, inventoryItemName, sortInventoryByName } from '../domain/inventory'
+import type { Character, InventoryItem } from '../domain/types'
 import { CoinDetails } from './CoinDetails'
 import { EquipmentDetailDialog } from './EquipmentDetailDialog'
 import { EquipmentItemDialog } from './EquipmentItemDialog'
@@ -83,9 +84,37 @@ const RationsPill = ({ rations, onEdit }: RationsPillProps) => {
       <EquipmentItemDialog
         name="Rations"
         // Temporary: borrows Dried Meal's description until equipment name/description mappings are formalized.
-        description={getEquipment('dried-meal').description ?? '—'}
+        description={getEquipment('dried-meal').description}
         quantity={rations}
         onEditQuantity={onEdit}
+        open={open}
+        onClose={() => setOpen(false)}
+      />
+    </>
+  )
+}
+
+interface InventoryPillProps {
+  item: InventoryItem
+  onEditQuantity: (quantity: number) => void
+}
+
+const InventoryPill = ({ item, onEditQuantity }: InventoryPillProps) => {
+  const [open, setOpen] = useState(false)
+  const name = inventoryItemName(item)
+
+  return (
+    <>
+      <Pill
+        label={item.quantity > 1 ? `${name} x${item.quantity}` : name}
+        onClick={() => setOpen(true)}
+        opensDialog
+      />
+      <EquipmentItemDialog
+        name={name}
+        description={inventoryItemDescription(item)}
+        quantity={item.quantity}
+        onEditQuantity={onEditQuantity}
         open={open}
         onClose={() => setOpen(false)}
       />
@@ -100,18 +129,21 @@ interface EquipmentPillListProps {
   /** Receives the amount to add, negative to subtract. */
   onAdjustCoin: (delta: number) => void
   onEditRations: (rations: number) => void
+  /** Receives the row's `instanceId` and its new quantity; `0` removes the item. */
+  onEditInventory: (instanceId: string, quantity: number) => void
 }
 
 /**
- * Wrapping row of a character's coin, rations and flavor equipment, set or not; each opens
- * its details, where it can be changed. Coin is always first, then rations, and the flavor
- * items are always last; pills for any other equipment belong before those.
+ * Wrapping row of a character's equipment; each pill opens its details, where it can be
+ * changed. Coin is always first, then rations, the inventory alphabetically, and last the
+ * flavor items, set or not.
  */
 export const EquipmentPillList = ({
   character,
   onEditFlavor,
   onAdjustCoin,
   onEditRations,
+  onEditInventory,
 }: EquipmentPillListProps) => (
   <PillRow>
     <li key="coin">
@@ -120,6 +152,12 @@ export const EquipmentPillList = ({
     <li key="rations">
       <RationsPill rations={character.rations} onEdit={onEditRations} />
     </li>
+    {sortInventoryByName(character.inventory).map((item) => (
+      <li key={item.instanceId}>
+        {/* Setting the quantity to 0 removes the item, and with it this pill and its open dialog. */}
+        <InventoryPill item={item} onEditQuantity={(quantity) => onEditInventory(item.instanceId, quantity)} />
+      </li>
+    ))}
     {flavorEntries(character).map((entry) => (
       <li key={entry.field}>
         <FlavorPill {...entry} onSelect={(index) => onEditFlavor(entry.field, index)} />

@@ -11,7 +11,7 @@ import { getSkill } from '../../domain/data/skills'
 import { type VitalField, getNumericField } from '../../domain/numericFields'
 import { createSavedCharacter } from '../../domain/roster'
 import { constantRng } from '../../domain/testing/rng'
-import type { Character, OwnedSkill } from '../../domain/types'
+import type { Character, InventoryItem, OwnedSkill } from '../../domain/types'
 import { CHARACTERS_KEY, findCharacter } from '../../storage/characterStorage'
 
 const CREATED = '2026-01-01T00:00:00.000Z'
@@ -204,11 +204,11 @@ describe('CharacterDetailView sections', () => {
     )
   })
 
-  it('shows the class and equipment read-only in their own sections', () => {
+  it('shows the class and equipment in their own sections', () => {
     open()
     const section = (name: string) => within(screen.getByRole('region', { name }))
     expect(section('Class').getByText(getClass('worker').name)).toBeTruthy()
-    expect(section('Equipment').getByText('Equipment', { selector: 'dt' })).toBeTruthy()
+    expect(section('Equipment').queryByRole('term')).toBeNull() // Chips only, no text rows.
     expect(section('Equipment').queryByText('Rucksack')).toBeNull() // Only matters during creation.
     expect([...fieldsIn('Class'), ...fieldsIn('Equipment')]).toEqual([])
   })
@@ -461,7 +461,6 @@ describe('CharacterDetailView coin', () => {
     openWithCoin(coin)
     expect(chip(coin).textContent).toBe(label)
     expect(section().queryByText('Coin')).toBeNull()
-    expect(section().getAllByRole('term').map((term) => term.textContent)).toEqual(['Equipment'])
   })
 
   it('opens with the read-only balance and an amount of 0', () => {
@@ -668,6 +667,146 @@ describe('CharacterDetailView rations', () => {
     })
     edit('Quantity', '9')
     expect(field('Quantity').value).toBe('7')
+    expect(screen.getByText(/could not be saved/)).toBeTruthy()
+  })
+})
+
+describe('CharacterDetailView inventory', () => {
+  const row = (instanceId: string, item: Partial<InventoryItem>): InventoryItem => ({
+    instanceId,
+    catalogItemId: 'custom-item',
+    name: 'Custom Item',
+    quantity: 1,
+    source: 'rucksack',
+    equipped: false,
+    ...item,
+  })
+  const SWORD = row('a', { catalogItemId: 'hand-weapon', name: 'Hand Weapon', customName: 'Short Sword' })
+  const QUILLS = row('b', { catalogItemId: 'quill', name: 'Quill', quantity: 3 })
+  const ROWBOAT = row('c', { customName: 'Rowboat' })
+  const ROPE = row('d', { catalogItemId: 'rope', name: 'Rope' })
+  const INVENTORY = [SWORD, QUILLS, ROWBOAT, ROPE]
+
+  const openWithInventory = (inventory: InventoryItem[] = INVENTORY) => {
+    const record = saved('Wren')
+    const character = { ...record.character, coin: 5, rations: 7, inventory }
+    localStorage.setItem(CHARACTERS_KEY, JSON.stringify([{ ...record, character }]))
+    open()
+  }
+  const section = () => within(screen.getByRole('region', { name: 'Equipment' }))
+  const chip = (name: string) => section().getByRole('button', { name })
+  const chips = () => section().getAllByRole('button').map((button) => button.textContent)
+  const dialog = () => within(screen.getByRole('dialog', { name: 'Equipment Details' }))
+  const details = () => dialog().getAllByRole('definition').map((value) => value.textContent)
+
+  it('lists items by display name between rations and the flavor items, with quantities above 1', () => {
+    openWithInventory()
+    expect(chips()).toEqual([
+      '5 Coins',
+      '7 Rations',
+      'Quill x3',
+      getEquipment('rope').name,
+      'Rowboat',
+      'Short Sword',
+      'Cloak',
+      'Brooch',
+      'Trinket',
+    ])
+  })
+
+  it.each([
+    ['Quill x3', 'Quill', getEquipment('quill').description, '3'],
+    ['Short Sword', 'Short Sword', '--', '1'],
+    ['Rowboat', 'Rowboat', '--', '1'],
+  ])('opens the details for %s', (label, name, description, quantity) => {
+    openWithInventory()
+    fireEvent.click(chip(label))
+    expect(dialog().getAllByRole('term').map((term) => term.textContent)).toEqual(['Name', 'Description'])
+    expect(details()).toEqual([name, description])
+    expect(field('Quantity').value).toBe(quantity)
+    expect(dialog().getAllByRole('button').map((button) => button.textContent)).toEqual(['Back'])
+  })
+
+  it.each([
+    ['Enter', 'keyDown', 'Enter'],
+    ['Space', 'keyUp', ' '],
+  ] as const)('opens with %s', (_, event, key) => {
+    openWithInventory()
+    act(() => chip('Rowboat').focus())
+    fireEvent[event](chip('Rowboat'), { key })
+    expect(details()[0]).toBe('Rowboat')
+  })
+
+  it('saves an edited quantity, which survives a reload', () => {
+    openWithInventory()
+    const before = wren()
+    fireEvent.click(chip('Short Sword'))
+    edit('Quantity', '2')
+
+    expect(field('Quantity').value).toBe('2')
+    expect(wren().character).toEqual({
+      ...before.character,
+      inventory: [{ ...SWORD, quantity: 2 }, QUILLS, ROWBOAT, ROPE],
+    })
+    expect(Date.parse(wren().updatedAt)).toBeGreaterThan(Date.parse(CREATED))
+
+    cleanup()
+    open()
+    expect(chip('Short Sword x2')).toBeTruthy()
+  })
+
+  it('removes the item and closes the dialog at a quantity of 0', async () => {
+    openWithInventory()
+    const before = wren()
+    fireEvent.click(chip('Quill x3'))
+    edit('Quantity', '0')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(chips()).not.toContain('Quill x3')
+    expect(wren().character).toEqual({ ...before.character, inventory: [SWORD, ROWBOAT, ROPE] })
+    expect(Date.parse(wren().updatedAt)).toBeGreaterThan(Date.parse(CREATED))
+
+    // The page is usable again, not left hidden behind the removed dialog.
+    fireEvent.click(chip('Rowboat'))
+    expect(details()[0]).toBe('Rowboat')
+  })
+
+  it('removes the item when Back is pressed with 0 still being typed', async () => {
+    openWithInventory()
+    fireEvent.click(chip('Rowboat'))
+    type('Quantity', '0')
+    // Like a tap on iOS, this click does not blur the input first.
+    fireEvent.click(dialog().getByRole('button', { name: 'Back' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(wren().character.inventory).toEqual([SWORD, QUILLS, ROPE])
+  })
+
+  it.each(['', '1.5', 'abc', '-4', '3'])('saves nothing for a quantity of %j', (text) => {
+    openWithInventory()
+    const before = wren()
+    fireEvent.click(chip('Quill x3'))
+    edit('Quantity', text)
+    expect(field('Quantity').value).toBe('3')
+    expect(wren()).toEqual(before)
+  })
+
+  it('closes with Back, leaving the character unchanged', async () => {
+    openWithInventory()
+    const before = wren()
+    fireEvent.click(chip('Rowboat'))
+    fireEvent.click(dialog().getByRole('button', { name: 'Back' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(wren()).toEqual(before)
+  })
+
+  it('keeps the item when its removal cannot be stored', () => {
+    openWithInventory()
+    fireEvent.click(chip('Quill x3'))
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    edit('Quantity', '0')
+    expect(field('Quantity').value).toBe('3')
     expect(screen.getByText(/could not be saved/)).toBeTruthy()
   })
 })
