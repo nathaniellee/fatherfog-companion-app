@@ -4,7 +4,12 @@ A mobile-first web app for creating *Fatherfog 0e* characters and making their r
 
 ## Features
 
-- Create a character step by step: roll stats and saves; select class; choose rucksack; roll cloak, brooch, trinket, and coin; and pick skills.
+- Create a character step by step:
+  - Roll stats and saves.
+  - Select class.
+  - Choose rucksack.
+  - Roll cloak, brooch, trinket, and coin.
+  - Pick skills.
 - Save multiple characters and view their character sheets.
 - Make Stat and Save rolls for your active character.
 
